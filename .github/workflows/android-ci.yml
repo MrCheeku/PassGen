@@ -31,6 +31,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
       - name: Install Android SDK packages
+        # Keep SDK Manager package naming compatible with the API 37 platform layout.
         run: |
           sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           # API 37 SDK Manager uses android-37.0; AGP resolves android-37.
