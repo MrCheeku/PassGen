@@ -45,6 +45,7 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Run JVM and Robolectric tests with coverage
+        # Re-run coverage validation on the merged API 37 and aligned dependency baseline.
         # Validate vault/security logic and enforce the configured line-coverage threshold.
         run: gradle :app:koverXmlReportDebug :app:koverHtmlReportDebug :app:koverVerifyDebug --no-daemon
 
