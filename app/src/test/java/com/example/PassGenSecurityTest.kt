@@ -69,6 +69,7 @@ class PassGenSecurityTest {
         )
         assertEquals(12, fallback.length)
         assertTrue(fallback.all { it.isLowerCase() || it.isDigit() })
+        assertTrue(fallback.any { it.isLowerCase() })
     }
 
     @Test
