@@ -204,6 +204,16 @@ This README describes the implementation currently present in the repository; it
 
 ---
 
+## 📲 Download for Android
+
+<a href="https://github.com/MrCheeku/PassGen/releases/latest/download/PassGen.apk"><img src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download PassGen Android APK" /></a>
+
+Download the latest APK from [GitHub Releases](https://github.com/MrCheeku/PassGen/releases). On your Android phone, open the downloaded `PassGen.apk` file and follow Android's installation prompts. You may need to allow your browser or file manager to install apps from that source.
+
+> **Build note:** APKs are generated automatically by GitHub Actions from the repository source. The downloadable build is debug-signed for direct testing and installation; it is not a Play Store production-signed release.
+
+---
+
 ## 🚀 Getting Started
 
 ### Requirements
