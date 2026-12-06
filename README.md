@@ -35,6 +35,16 @@
 
 ---
 
+## 📦 Android Application Identity
+
+- **Application ID:** `com.mrcheeku.passgen`
+- **Namespace:** `com.mrcheeku.passgen`
+- **Kotlin package root:** `com.mrcheeku.passgen`
+
+The application code and package structure are maintained by Mr.Cheeku. It uses established third-party Android tooling, including Kotlin, Android SDK, Gradle and Jetpack Compose.
+
+---
+
 ## ✨ Core Experience
 
 ```text
@@ -76,7 +86,7 @@ PassGen's UI is built from focused Jetpack Compose screens and reusable componen
 flowchart TB
     A[🔐 PassGen] --> B[📱 app/]
     B --> C[🧩 src/main/]
-    C --> D[☕ java/com/example/]
+    C --> D[☕ java/com/mrcheeku/passgen/]
 
     D --> E[🗄️ data/]
     E --> E1[AppDatabase.kt]
@@ -103,9 +113,7 @@ flowchart TB
     I --> I2[footer.svg]
     A --> J[⚙️ build.gradle.kts]
     A --> K[⚙️ gradle.properties]
-    A --> L[📋 metadata.json]
     A --> M[⚙️ settings.gradle.kts]
-    A --> N[🔑 .env.example]
 
     classDef root fill:#7c3aed,stroke:#c4b5fd,color:#ffffff,stroke-width:3px;
     classDef app fill:#2563eb,stroke:#93c5fd,color:#ffffff,stroke-width:2px;
@@ -124,7 +132,7 @@ flowchart TB
     class G,G1,G2,G3,G4 ui;
     class H app;
     class I,I1,I2 assets;
-    class J,K,L,M,N config;
+    class J,K,M config;
 
     linkStyle default stroke:#94a3b8,stroke-width:2px;
 ```
@@ -141,7 +149,7 @@ This is **real Mermaid source — not a picture**. The compact `TB` layout keeps
 │
 ├── 📱 app/
 │   └── 🧩 src/main/
-│       ├── ☕ java/com/example/
+│       ├── ☕ java/com/mrcheeku/passgen/
 │       │   ├── 🗄️ data/
 │       │   │   ├── AppDatabase.kt
 │       │   │   ├── VaultDao.kt
@@ -166,9 +174,7 @@ This is **real Mermaid source — not a picture**. The compact `TB` layout keeps
 │
 ├── ⚙️ build.gradle.kts
 ├── ⚙️ gradle.properties
-├── 📋 metadata.json
-├── ⚙️ settings.gradle.kts
-└── 🔑 .env.example
+└── ⚙️ settings.gradle.kts
 ```
 
 </details>
