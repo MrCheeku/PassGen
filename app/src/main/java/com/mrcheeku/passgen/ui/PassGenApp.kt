@@ -225,7 +225,8 @@ fun PassGenApp(
                                 onExportBackup = { passphrase -> viewModel.exportVault(passphrase) },
                                 onImportBackup = { payload, passphrase -> viewModel.importVault(payload, passphrase) },
                                 onClearAllData = { viewModel.clearAllVaultData() },
-                                onCopyText = { text, label -> viewModel.copyToClipboard(text, label) }
+                                onCopyText = { text, label -> viewModel.copyToClipboard(text, label) },
+                                onDocumentPickerActiveChanged = { active -> viewModel.setExternalDocumentPickerActive(active) }
                             )
                         }
                     }
