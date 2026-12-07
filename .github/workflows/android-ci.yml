@@ -85,8 +85,16 @@ jobs:
 
 
 
-      - name: Assemble debug APK
+      - name: Assemble debug screenshot APK
         run: gradle :app:assembleDebug --no-daemon
+
+      - name: Upload screenshot-only debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PassGen-Screenshot-Only
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Create temporary CI-only signing key
         run: |
