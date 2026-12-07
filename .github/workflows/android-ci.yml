@@ -82,6 +82,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Upload Uptodown screenshot previews
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: passgen-uptodown-screenshots
+          path: app/src/test/screenshots/uptodown/
+          if-no-files-found: warn
+          retention-days: 30
+
 
 
       - name: Assemble debug APK
