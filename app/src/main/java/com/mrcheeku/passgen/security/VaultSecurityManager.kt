@@ -395,8 +395,8 @@ class VaultSecurityManager(context: Context) {
     // --- Encrypted Backup Export & Import ---
 
     fun encryptBackupPayload(jsonContent: String, exportPassword: String): String {
-        require(exportPassword.length in 12..MAX_BACKUP_PASSWORD_LENGTH) {
-            "Use a backup passphrase between 12 and 1024 characters."
+        require(exportPassword.isNotBlank() && exportPassword.length in 12..MAX_BACKUP_PASSWORD_LENGTH) {
+            "Use a non-empty backup passphrase between 12 and 1024 characters."
         }
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
