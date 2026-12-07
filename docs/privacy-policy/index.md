@@ -22,9 +22,9 @@ PassGen does not require you to create an account.
 
 The current app implementation stores vault records and app preferences locally on your Android device. The current Android manifest does not declare the Android Internet permission, and the app is designed for offline, local use. The current source does not identify a PassGen-operated server to which vault information is sent.
 
-Passwords and notes in the vault are encrypted at rest using AES-GCM. New Android installations use Android Keystore key material; if secure key initialization fails, the app fails closed instead of creating a new locally stored fallback key. The app PIN is stored as a salted PBKDF2-HMAC-SHA256 derived value, not as the plain PIN. Titles, usernames, website addresses, favorite flags and record metadata are not individually encrypted by the current field-encryption implementation.
+All user-entered credential text—including titles, usernames, passwords, website addresses and notes—is encrypted at rest using AES-GCM. New Android installations use Android Keystore key material; if secure key initialization fails, the app fails closed instead of creating a new locally stored fallback key. Legacy plaintext title, username and website fields are encrypted automatically when first loaded. The app PIN is stored as a salted PBKDF2-HMAC-SHA256 derived value, not as the plain PIN. Favorite flags and timestamps remain ordinary database metadata.
 
-Other vault fields—such as titles, usernames, website addresses, and record metadata—are stored in the local app database and are not individually encrypted by the current field-encryption implementation. Protect your device with its screen lock and keep Android up to date.
+Favorite flags and timestamps remain ordinary database metadata. Protect your device with its screen lock and keep Android up to date.
 
 ## 3. Backups and exports
 
@@ -54,7 +54,7 @@ PassGen is a general-purpose utility and is not designed to collect personal inf
 
 ## 8. Security
 
-PassGen uses local encryption for vault passwords and notes and hashes the app PIN. No method of storage or encryption can guarantee absolute security. Keep your device protected, use a strong device passcode, choose a strong backup password, and do not share your PIN or backup password.
+PassGen uses local encryption for all user-entered credential text fields and hashes the app PIN. No method of storage or encryption can guarantee absolute security. Keep your device protected, use a strong device passcode, choose a strong backup password, and do not share your PIN or backup password.
 
 ## 9. Changes to this policy
 
