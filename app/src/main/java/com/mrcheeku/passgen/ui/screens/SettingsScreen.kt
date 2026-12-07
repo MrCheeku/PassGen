@@ -514,7 +514,7 @@ fun SettingsScreen(
                     )
                     OutlinedTextField(
                         value = pin,
-                        onValueChange = { pin = it },
+                        onValueChange = { pin = it.filter { char -> char.isDigit() }.take(8) },
                         label = { Text("Enter PIN (4-8 digits)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -531,7 +531,7 @@ fun SettingsScreen(
                     )
                     OutlinedTextField(
                         value = confirmPin,
-                        onValueChange = { confirmPin = it },
+                        onValueChange = { confirmPin = it.filter { char -> char.isDigit() }.take(8) },
                         label = { Text("Confirm PIN") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -613,7 +613,7 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedTextField(
                         value = oldPin,
-                        onValueChange = { oldPin = it },
+                        onValueChange = { oldPin = it.filter { char -> char.isDigit() }.take(8) },
                         label = { Text("Current PIN") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -630,7 +630,7 @@ fun SettingsScreen(
                     )
                     OutlinedTextField(
                         value = newPin,
-                        onValueChange = { newPin = it },
+                        onValueChange = { newPin = it.filter { char -> char.isDigit() }.take(8) },
                         label = { Text("New PIN (4-8 digits)") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -647,7 +647,7 @@ fun SettingsScreen(
                     )
                     OutlinedTextField(
                         value = confirmNewPin,
-                        onValueChange = { confirmNewPin = it },
+                        onValueChange = { confirmNewPin = it.filter { char -> char.isDigit() }.take(8) },
                         label = { Text("Confirm New PIN") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
@@ -732,7 +732,7 @@ fun SettingsScreen(
                     )
                     OutlinedTextField(
                         value = pin,
-                        onValueChange = { pin = it },
+                        onValueChange = { pin = it.filter { char -> char.isDigit() }.take(8) },
                         label = { Text("Master PIN") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
