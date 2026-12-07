@@ -73,7 +73,7 @@ Use a square icon larger than 128 × 128 pixels (256 × 256 PNG or larger is rec
 
 ### Screenshot set to capture before submission
 
-The Android CI also generates five portrait screenshot previews from PassGen's actual Jetpack Compose screen components at a Pixel 8 viewport. After CI passes, download the **passgen-uptodown-screenshots** artifact from the latest Android CI run and review each PNG. These are automated UI previews, not a substitute for an install test; capture final screenshots from the signed build on a physical device or emulator if the store review requires screenshots of the installed release. Use fictional sample entries only:
+The repository does not contain an approved store screenshot gallery. Capture 4–6 portrait screenshots directly from the signed build on an Android device or emulator, using fictional sample entries only. The app's existing Compose/Robolectric tests are not used as store screenshots; submit genuine captures of the installed app, not mockups or test renders.
 
 1. **Dashboard:** the main vault overview with sample data
 2. **Password Generator:** generated password, length and character options
