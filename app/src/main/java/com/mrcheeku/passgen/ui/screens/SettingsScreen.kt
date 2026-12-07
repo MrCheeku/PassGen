@@ -1,5 +1,7 @@
 package com.mrcheeku.passgen.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,6 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +85,29 @@ import com.mrcheeku.passgen.ui.theme.ElegantDarkSurfaceElevated
 import com.mrcheeku.passgen.ui.theme.ElegantDarkTextMuted
 import com.mrcheeku.passgen.ui.theme.ElegantDarkTextPrimary
 import com.mrcheeku.passgen.ui.theme.ElegantDarkWeak
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+
+private const val MAX_BACKUP_FILE_BYTES = 10 * 1024 * 1024
+
+private fun readBackupText(inputStream: InputStream): String {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var totalBytes = 0
+
+    while (true) {
+        val count = inputStream.read(buffer)
+        if (count < 0) break
+        totalBytes += count
+        require(totalBytes <= MAX_BACKUP_FILE_BYTES) { "Backup file is too large (10 MB maximum)." }
+        output.write(buffer, 0, count)
+    }
+
+    return output.toString(Charsets.UTF_8.name())
+}
 
 @Composable
 fun SettingsScreen(
@@ -98,6 +123,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     var showSetupPinDialog by remember { mutableStateOf(false) }
     var showChangePinDialog by remember { mutableStateOf(false) }
@@ -762,6 +788,30 @@ fun SettingsScreen(
         var passphrase by remember { mutableStateOf("") }
         var exportedPayload by remember { mutableStateOf<String?>(null) }
         var error by remember { mutableStateOf<String?>(null) }
+        var successMessage by remember { mutableStateOf<String?>(null) }
+
+        val createBackupLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            val backupText = exportedPayload
+            if (uri != null && backupText != null) {
+                coroutineScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) {
+                            context.contentResolver.openOutputStream(uri)?.use { output ->
+                                output.write(backupText.toByteArray(Charsets.UTF_8))
+                            } ?: error("Unable to open the selected backup destination.")
+                        }
+                    }
+                    result.onSuccess {
+                        successMessage = "Encrypted backup saved successfully."
+                        error = null
+                    }.onFailure {
+                        error = "Could not save the backup file. Choose another location and try again."
+                    }
+                }
+            }
+        }
 
         AlertDialog(
             onDismissRequest = { showExportDialog = false },
@@ -806,7 +856,7 @@ fun SettingsScreen(
                         }
                     } else {
                         Text(
-                            text = "Backup generated! Warning: An exported backup contains your credentials and must be kept strictly private.",
+                            text = "Backup generated and encrypted. Save the JSON file somewhere private, and keep your passphrase separately.",
                             style = MaterialTheme.typography.bodySmall,
                             color = ElegantDarkMedium
                         )
@@ -814,8 +864,8 @@ fun SettingsScreen(
                             value = exportedPayload ?: "",
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Encrypted Payload") },
-                            maxLines = 5,
+                            label = { Text("Encrypted Backup JSON") },
+                            maxLines = 4,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = ElegantDarkPrimary,
                                 unfocusedBorderColor = ElegantDarkBorder,
@@ -833,8 +883,8 @@ fun SettingsScreen(
                 if (exportedPayload == null) {
                     Button(
                         onClick = {
-                            if (passphrase.isBlank()) {
-                                error = "Passphrase cannot be empty"
+                            if (passphrase.length < 12) {
+                                error = "Use a passphrase with at least 12 characters."
                                 return@Button
                             }
                             coroutineScope.launch {
@@ -855,18 +905,28 @@ fun SettingsScreen(
                         Text("Generate Backup", fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Button(
-                        onClick = {
-                            onCopyText(exportedPayload ?: "", "Encrypted Backup")
-                            showExportDialog = false
-                        },
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ElegantDarkPrimary,
-                            contentColor = ElegantDarkOnPrimary
-                        )
-                    ) {
-                        Text("Copy to Clipboard", fontWeight = FontWeight.Bold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { createBackupLauncher.launch("PassGen-Backup.json") },
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, ElegantDarkBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ElegantDarkPrimary)
+                        ) {
+                            Text("Save File", fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = {
+                                onCopyText(exportedPayload ?: "", "Encrypted Backup")
+                                showExportDialog = false
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ElegantDarkPrimary,
+                                contentColor = ElegantDarkOnPrimary
+                            )
+                        ) {
+                            Text("Copy", fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             },
@@ -889,6 +949,28 @@ fun SettingsScreen(
         var passphrase by remember { mutableStateOf("") }
         var error by remember { mutableStateOf<String?>(null) }
 
+        val importBackupLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                coroutineScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) {
+                            context.contentResolver.openInputStream(uri)?.use { input ->
+                                readBackupText(input)
+                            } ?: error("Unable to read the selected backup file.")
+                        }
+                    }
+                    result.onSuccess {
+                        payload = it
+                        error = null
+                    }.onFailure {
+                        error = it.message ?: "Could not read the backup file."
+                    }
+                }
+            }
+        }
+
         AlertDialog(
             onDismissRequest = { showImportDialog = false },
             containerColor = ElegantDarkSurfaceElevated,
@@ -906,10 +988,21 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = "Paste your encrypted PassGen backup JSON and enter the passphrase used during export.",
+                        text = "Choose a saved PassGen backup or paste its encrypted JSON, then enter the export passphrase.",
                         style = MaterialTheme.typography.bodySmall,
                         color = ElegantDarkTextMuted
                     )
+                    OutlinedButton(
+                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, ElegantDarkBorder),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ElegantDarkPrimary)
+                    ) {
+                        Icon(imageVector = Icons.Default.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Choose Backup File", fontWeight = FontWeight.Medium)
+                    }
                     OutlinedTextField(
                         value = payload,
                         onValueChange = { payload = it },
