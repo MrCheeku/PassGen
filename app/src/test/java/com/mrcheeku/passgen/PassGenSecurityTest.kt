@@ -560,6 +560,8 @@ class PassGenSecurityTest {
         val security = VaultSecurityManager(context)
 
         assertFalse(security.setupMasterLock("123"))
+        assertFalse(security.setupMasterLock("abcd"))
+        assertFalse(security.setupMasterLock("123456789"))
         assertTrue(security.verifyMasterLock("anything"))
 
         assertTrue(security.setupMasterLock("2468"))
@@ -592,6 +594,9 @@ class PassGenSecurityTest {
 
         assertThrows(IllegalArgumentException::class.java) {
             security.encryptBackupPayload("[]", "")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            security.encryptBackupPayload("[]", "short")
         }
 
         val backup = security.encryptBackupPayload("[]", "CorrectPassphrase!2026")
