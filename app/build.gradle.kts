@@ -34,7 +34,13 @@ android {
   }
 
   buildTypes {
+    debug {
+      // Debug builds are used only to capture genuine store screenshots.
+      // Production releases always keep Android's secure-window protection enabled.
+      buildConfigField("boolean", "PASSGEN_BLOCK_SCREENSHOTS", "false")
+    }
     release {
+      buildConfigField("boolean", "PASSGEN_BLOCK_SCREENSHOTS", "true")
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
