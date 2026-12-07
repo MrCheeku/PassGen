@@ -5,7 +5,6 @@ plugins {
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.roborazzi)
-  alias(libs.plugins.secrets)
   alias(libs.plugins.kover)
   // alias(libs.plugins.google.services) - Offline only, no Firebase/Google services needed
 }
@@ -18,8 +17,8 @@ android {
     applicationId = "com.mrcheeku.passgen"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = 2
+    versionName = "1.0.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -64,14 +63,6 @@ android {
     includeInApk = false
     includeInBundle = true
   }
-}
-
-// Configure the Secrets Gradle Plugin to use .env and .env.example files
-// to match the convention used in Web projects.
-secrets {
-  propertiesFileName = ".env"
-  defaultPropertiesFileName = ".env.example"
-  ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
 }
 
 // googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
@@ -148,11 +139,11 @@ kover {
   reports {
     filters {
       includes {
-        classes("com.example.data.*", "com.example.security.*")
+        classes("com.mrcheeku.passgen.data.*", "com.mrcheeku.passgen.security.*")
       }
       excludes {
         // Room/KSP-generated implementation code is not application-authored logic.
-        classes("com.example.data.AppDatabase_Impl*", "com.example.data.VaultDao_Impl*")
+        classes("com.mrcheeku.passgen.data.AppDatabase_Impl*", "com.mrcheeku.passgen.data.VaultDao_Impl*")
       }
     }
     variant("debug") {

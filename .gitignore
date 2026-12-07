@@ -16,3 +16,7 @@
 local.properties
 .env
 debug.keystore
+
+# Keep Android release signing material out of version control.
+*.jks
+*.keystore

@@ -1,0 +1,78 @@
+# Signed Android release and Uptodown publication
+
+PassGen production APKs must be signed with one stable upload key. The release workflow intentionally does not publish a debug-signed APK.
+
+**Existing tag warning:** the repository already has a `v1.0.0` release from the previous application package and debug-signed build. Do not reuse or overwrite that tag. The migrated `com.mrcheeku.passgen` package is set to version name `1.0.1` and version code `2`; its first signed release should use the new tag `v1.0.1`.
+
+## 1. Create the upload key
+
+On the development computer, run:
+
+```powershell
+keytool -genkeypair -v -keystore my-upload-key.jks -storetype JKS -keyalg RSA -keysize 4096 -validity 10000 -alias upload
+```
+
+Choose strong, unique passwords for the keystore and key. Keep the `.jks` file and both passwords in a secure, backed-up location. **Do not commit or send the keystore to anyone.** The same key is required for future app updates.
+
+## 2. Add GitHub Actions secrets
+
+In the PassGen repository, open **Settings → Secrets and variables → Actions → New repository secret**.
+
+Create these three secrets:
+
+- `KEYSTORE_BASE64`: the Base64-encoded contents of `my-upload-key.jks`
+- `STORE_PASSWORD`: the keystore password
+- `KEY_PASSWORD`: the key password
+
+To encode the keystore in Windows PowerShell:
+
+```powershell
+$bytes = [System.IO.File]::ReadAllBytes("my-upload-key.jks")
+[Convert]::ToBase64String($bytes)
+```
+
+Copy the resulting single-line value into `KEYSTORE_BASE64`. Do not put the key, its passwords, or the Base64 value in repository files, commits, issues, or pull requests.
+
+## 3. Build the release APK
+
+After the PR containing the signed-release workflow has been merged into `main` and the three secrets are configured:
+
+1. Open **Actions → Build signed Android APK**.
+2. Select **Run workflow** on the approved branch.
+3. Download the `PassGen-Android-APK` artifact.
+4. Confirm that the file is named `PassGen.apk` and install-test it on a physical Android device before submitting it to a store.
+
+The workflow verifies the APK signature, ZIP alignment, and application ID. A `v*` tag also publishes the signed APK as a GitHub Release asset. A manual workflow run creates an artifact only.
+
+For a future app update, increase `versionCode` and `versionName` in `app/build.gradle.kts`, then create a new, unique version tag.
+
+## Uptodown listing details
+
+- **App name:** PassGen
+- **Author:** Mr.Cheeku
+- **Package ID:** `com.mrcheeku.passgen`
+- **Version:** `1.0.1` (version code `2`)
+- **Operating system:** Android
+- **Website:** https://techwithcheeku.lovable.app/
+- **Privacy policy:** https://github.com/MrCheeku/PassGen/blob/main/PRIVACY_POLICY.md
+- **Short description (59/70 characters):**
+
+> Strong password generator and offline encrypted personal vault.
+
+- **Long description (87 words):**
+
+PassGen is an offline-first Android password generator and personal credential vault. Create strong passwords using adjustable length and character options, check password strength, and save account details in a private local vault. Sensitive passwords and notes are encrypted on the device, and you can protect access with a Master PIN. Export or restore your vault using an encrypted backup protected by your own passphrase. Organize entries with favorites, search, and password-health checks, and switch between dark, light, or system themes. PassGen does not require an online account.
+
+Choose the most accurate category offered by Uptodown. The repository does not contain an open-source license file, so do not select an open-source license unless you add and intend to use one. Select the distribution and license options that match your actual release plans. The current app has no advertising, paid features or subscription flow.
+
+## 4. Submit to Uptodown
+
+Upload the signed `PassGen.apk` file in the Uptodown Developers Console. Set the app name to **PassGen**, author to **Mr.Cheeku**, operating system to **Android**, and select the most accurate available Tools/Security category. The package ID is read from the APK and should be `com.mrcheeku.passgen`.
+
+Use a square icon larger than 128 × 128 pixels (256 × 256 PNG or larger is recommended), high-quality screenshots from the real app, and a description that matches the shipped features. Select the actual distribution and license model; do not claim a license or feature the app does not have.
+
+## 5. Important package migration note
+
+The application ID changed from the old AI Studio package to `com.mrcheeku.passgen`. Android treats this as a different app, so an existing installation under the old package cannot be updated in place. Before removing the old app, export its encrypted vault backup. Install the new PassGen build and import that backup. Reconfigure the Master PIN in the new installation; the PIN itself is not included in the exported vault backup.
+
+Uptodown makes the final publication decision. A successful build or a completed submission does not guarantee acceptance.

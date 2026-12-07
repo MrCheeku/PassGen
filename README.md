@@ -26,12 +26,22 @@
 |---|---|
 | **Password Generator** | Generates passwords from uppercase, lowercase, numbers, and symbols with configurable length from 6–64 characters. |
 | **Password Vault** | Stores credential records including title, username, password, website, notes, favorites, and timestamps. |
-| **Master Lock** | Supports an app-level PIN lock with salted PBKDF2-HMAC-SHA256 verification. |
+| **Master Lock** | Stores a salted PBKDF2-HMAC-SHA256 PIN verifier (120,000 iterations), with a 30-second cooldown after five failed attempts. |
 | **At-Rest Encryption** | Uses AES-256-GCM for sensitive vault fields and Android Keystore-backed key material when available. |
-| **Encrypted Backups** | Exports and imports the vault through an encrypted JSON envelope protected by a user-supplied password. |
+| **Encrypted Backups** | Creates AES-GCM backups with PBKDF2-HMAC-SHA256 (120,000 iterations); imports older v1 backups using their original KDF settings. |
 | **Theme Support** | Includes persisted system, dark, and light theme preferences. |
 
 > **Security note:** the current implementation includes a fallback local key path for environments where Android Keystore is unavailable. Review that behavior carefully before treating the project as a production security product.
+
+---
+
+## 📦 Android Application Identity
+
+- **Application ID:** `com.mrcheeku.passgen`
+- **Namespace:** `com.mrcheeku.passgen`
+- **Kotlin package root:** `com.mrcheeku.passgen`
+
+The application code and package structure are maintained by Mr.Cheeku. It uses established third-party Android tooling, including Kotlin, Android SDK, Gradle and Jetpack Compose.
 
 ---
 
@@ -76,7 +86,7 @@ PassGen's UI is built from focused Jetpack Compose screens and reusable componen
 flowchart TB
     A[🔐 PassGen] --> B[📱 app/]
     B --> C[🧩 src/main/]
-    C --> D[☕ java/com/example/]
+    C --> D[☕ java/com/mrcheeku/passgen/]
 
     D --> E[🗄️ data/]
     E --> E1[AppDatabase.kt]
@@ -103,9 +113,7 @@ flowchart TB
     I --> I2[footer.svg]
     A --> J[⚙️ build.gradle.kts]
     A --> K[⚙️ gradle.properties]
-    A --> L[📋 metadata.json]
     A --> M[⚙️ settings.gradle.kts]
-    A --> N[🔑 .env.example]
 
     classDef root fill:#7c3aed,stroke:#c4b5fd,color:#ffffff,stroke-width:3px;
     classDef app fill:#2563eb,stroke:#93c5fd,color:#ffffff,stroke-width:2px;
@@ -124,7 +132,7 @@ flowchart TB
     class G,G1,G2,G3,G4 ui;
     class H app;
     class I,I1,I2 assets;
-    class J,K,L,M,N config;
+    class J,K,M config;
 
     linkStyle default stroke:#94a3b8,stroke-width:2px;
 ```
@@ -141,7 +149,7 @@ This is **real Mermaid source — not a picture**. The compact `TB` layout keeps
 │
 ├── 📱 app/
 │   └── 🧩 src/main/
-│       ├── ☕ java/com/example/
+│       ├── ☕ java/com/mrcheeku/passgen/
 │       │   ├── 🗄️ data/
 │       │   │   ├── AppDatabase.kt
 │       │   │   ├── VaultDao.kt
@@ -166,9 +174,7 @@ This is **real Mermaid source — not a picture**. The compact `TB` layout keeps
 │
 ├── ⚙️ build.gradle.kts
 ├── ⚙️ gradle.properties
-├── 📋 metadata.json
-├── ⚙️ settings.gradle.kts
-└── 🔑 .env.example
+└── ⚙️ settings.gradle.kts
 ```
 
 </details>
@@ -200,7 +206,7 @@ PassGen currently implements several concrete security mechanisms:
 - Master-lock PINs are stored as salted **PBKDF2WithHmacSHA256** derived hashes rather than as plaintext PINs.
 - Backup files use a separate password-derived key and AES-GCM encrypted payload.
 
-This README describes the implementation currently present in the repository; it is not a claim of independent security auditing.
+The app also blocks Android screenshots and recent-app previews while open. Older installations retain PIN compatibility: their existing PIN hash is upgraded after a successful unlock. Security features have not been independently audited; users should keep a separate encrypted backup and use a strong backup passphrase.
 
 ---
 
@@ -210,7 +216,7 @@ This README describes the implementation currently present in the repository; it
 
 Download the latest APK from [GitHub Releases](https://github.com/MrCheeku/PassGen/releases). On your Android phone, open the downloaded `PassGen.apk` file and follow Android's installation prompts. You may need to allow your browser or file manager to install apps from that source.
 
-> **Build note:** APKs are generated automatically by GitHub Actions from the repository source. The downloadable build is debug-signed for direct testing and installation; it is not a Play Store production-signed release.
+> **Release signing:** production APKs are built as release variants and signed with the developer-controlled upload keystore. GitHub Actions requires the `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets. See [the signed release guide](docs/UPTODOWN_RELEASE.md) before building or publishing.
 
 ---
 
@@ -271,6 +277,12 @@ Encrypted backups are represented as a small JSON envelope:
 ```
 
 The encrypted payload is generated from vault data and a user-supplied export password.
+
+---
+
+## 🔏 Privacy
+
+PassGen's [Privacy Policy](PRIVACY_POLICY.md) explains local vault storage, encrypted backups and the app's current permission model.
 
 ---
 
