@@ -159,7 +159,7 @@ class UptodownScreenshotsTest {
 
     @Test
     fun masterPinScreenshot() {
-        captureScreen("master-pin", ScreenshotTab.SETTINGS) {
+        captureScreen("master-pin", ScreenshotTab.SETTINGS, showNavigationBar = false) {
             MasterLockScreen(
                 onUnlockAttempt = { false },
                 onLockoutRemainingMillis = { 0L }
@@ -170,6 +170,7 @@ class UptodownScreenshotsTest {
     private fun captureScreen(
         filename: String,
         selectedTab: ScreenshotTab,
+        showNavigationBar: Boolean = true,
         screen: @Composable () -> Unit
     ) {
         composeTestRule.setContent {
@@ -177,24 +178,26 @@ class UptodownScreenshotsTest {
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     bottomBar = {
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            contentColor = MaterialTheme.colorScheme.onBackground,
-                            tonalElevation = 0.dp
-                        ) {
-                            ScreenshotTab.entries.forEach { tab ->
-                                val selected = tab == selectedTab
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = {},
-                                    icon = {
-                                        Icon(
-                                            imageVector = tab.icon,
-                                            contentDescription = tab.title
-                                        )
-                                    },
-                                    label = { Text(tab.title) }
-                                )
+                        if (showNavigationBar) {
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                contentColor = MaterialTheme.colorScheme.onBackground,
+                                tonalElevation = 0.dp
+                            ) {
+                                ScreenshotTab.entries.forEach { tab ->
+                                    val selected = tab == selectedTab
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = {},
+                                        icon = {
+                                            Icon(
+                                                imageVector = tab.icon,
+                                                contentDescription = tab.title
+                                            )
+                                        },
+                                        label = { Text(tab.title) }
+                                    )
+                                }
                             }
                         }
                     }
