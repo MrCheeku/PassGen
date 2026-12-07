@@ -33,7 +33,7 @@ Copy the resulting single-line value into `KEYSTORE_BASE64`. Do not put the key,
 
 ## 3. Build the release APK
 
-After the three secrets are configured:
+After the PR containing the signed-release workflow has been merged into `main` and the three secrets are configured:
 
 1. Open **Actions → Build signed Android APK**.
 2. Select **Run workflow** on the approved branch.
