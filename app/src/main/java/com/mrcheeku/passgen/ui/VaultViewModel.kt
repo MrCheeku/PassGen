@@ -88,6 +88,7 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<VaultUiState> = _uiState.asStateFlow()
 
     private var clipboardClearJob: Job? = null
+    private var externalDocumentPickerActive = false
 
     init {
         // Collect vault items from repository reactively
@@ -124,8 +125,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     fun getMasterLockRetryDelayMillis(): Long =
         securityManager.getMasterLockRetryDelayMillis()
 
+    fun setExternalDocumentPickerActive(active: Boolean) {
+        externalDocumentPickerActive = active
+    }
+
     fun lockVault() {
-        if (securityManager.isMasterLockEnabled()) {
+        if (!externalDocumentPickerActive && securityManager.isMasterLockEnabled()) {
             _uiState.update { it.copy(isVaultUnlocked = false) }
         }
     }
