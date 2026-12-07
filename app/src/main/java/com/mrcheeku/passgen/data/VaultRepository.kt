@@ -17,10 +17,10 @@ class VaultRepository(
         entities.map { entity ->
             VaultItem(
                 id = entity.id,
-                title = entity.title,
-                username = entity.username,
+                title = securityManager.decryptAtRest(entity.title),
+                username = securityManager.decryptAtRest(entity.username),
                 password = securityManager.decryptAtRest(entity.encryptedPassword),
-                website = entity.website,
+                website = securityManager.decryptAtRest(entity.website),
                 notes = securityManager.decryptAtRest(entity.encryptedNotes),
                 isFavorite = entity.isFavorite,
                 createdAt = entity.createdAt,
@@ -32,10 +32,10 @@ class VaultRepository(
     suspend fun saveItem(item: VaultItem): Long = withContext(Dispatchers.IO) {
         val entity = VaultEntity(
             id = item.id,
-            title = item.title.trim(),
-            username = item.username.trim(),
+            title = securityManager.encryptAtRest(item.title.trim()),
+            username = securityManager.encryptAtRest(item.username.trim()),
             encryptedPassword = securityManager.encryptAtRest(item.password),
-            website = item.website.trim(),
+            website = securityManager.encryptAtRest(item.website.trim()),
             encryptedNotes = securityManager.encryptAtRest(item.notes.trim()),
             isFavorite = item.isFavorite,
             createdAt = if (item.createdAt == 0L) System.currentTimeMillis() else item.createdAt,
@@ -101,10 +101,10 @@ class VaultRepository(
             entitiesToInsert.add(
                 VaultEntity(
                     id = 0,
-                    title = title,
-                    username = username,
+                    title = securityManager.encryptAtRest(title),
+                    username = securityManager.encryptAtRest(username),
                     encryptedPassword = securityManager.encryptAtRest(rawPassword),
-                    website = website,
+                    website = securityManager.encryptAtRest(website),
                     encryptedNotes = securityManager.encryptAtRest(notes),
                     isFavorite = isFavorite,
                     createdAt = createdAt,
