@@ -1,17 +1,9 @@
-name: Build Android APK
+name: Build signed Android APK
 
 on:
   push:
-    branches:
-      - main
     tags:
       - "v*"
-    paths:
-      - ".github/workflows/android-apk.yml"
-      - "app/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
   workflow_dispatch:
 
 permissions:
@@ -50,11 +42,38 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
-      - name: Build installable APK
+      - name: Validate and decode release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          gradle :app:assembleDebug --no-daemon
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" ]]; then
+            echo "::error::Configure KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD in GitHub Actions repository secrets before building a release APK."
+            exit 1
+          fi
+          printf "%s" "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/passgen-upload-key.jks"
+          test -s "$RUNNER_TEMP/passgen-upload-key.jks"
+
+      - name: Build and verify signed release APK
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/passgen-upload-key.jks
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle :app:assembleRelease --no-daemon
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/PassGen.apk
+          cp app/build/outputs/apk/release/app-release.apk dist/PassGen.apk
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose dist/PassGen.apk
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -p 4 dist/PassGen.apk
+          badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging dist/PassGen.apk | head -n 1)"
+          echo "$badging"
+          if [[ "$badging" != *"name='com.mrcheeku.passgen'"* ]]; then
+            echo "::error::The APK does not contain the expected com.mrcheeku.passgen application ID."
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -68,14 +87,5 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/PassGen.apk
-          generate_release_notes: true
-
-      - name: Publish the initial APK release from main
-        if: github.ref == 'refs/heads/main'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.0
-          target_commitish: main
           files: dist/PassGen.apk
           generate_release_notes: true
