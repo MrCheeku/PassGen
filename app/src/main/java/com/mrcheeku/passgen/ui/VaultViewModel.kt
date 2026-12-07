@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -94,19 +95,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         // Collect vault items from repository reactively
         viewModelScope.launch {
             repository.allVaultItems.collect { items ->
-                val health = PasswordHealthAnalyzer.analyze(items)
-                _uiState.update { current ->
-                    val filtered = applyFilterAndSort(
-                        items = items,
-                        query = current.searchQuery,
-                        filter = current.activeFilter,
-                        sort = current.sortOption
-                    )
-                    current.copy(
-                        items = items,
-                        filteredItems = filtered,
-                        healthReport = health
-                    )
+                if (securityManager.isMasterLockEnabled() && !_uiState.value.isVaultUnlocked) {
+                    _uiState.update { current ->
+                        current.copy(
+                            items = emptyList(),
+                            filteredItems = emptyList(),
+                            healthReport = PasswordHealthAnalyzer.analyze(emptyList())
+                        )
+                    }
+                } else {
+                    updateVaultItems(items)
                 }
             }
         }
@@ -118,6 +116,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         val success = securityManager.verifyMasterLock(pin)
         if (success) {
             _uiState.update { it.copy(isVaultUnlocked = true) }
+            viewModelScope.launch {
+                refreshVaultItems()
+            }
         }
         return success
     }
@@ -131,7 +132,43 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun lockVault() {
         if (!externalDocumentPickerActive && securityManager.isMasterLockEnabled()) {
-            _uiState.update { it.copy(isVaultUnlocked = false) }
+            _uiState.update {
+                it.copy(
+                    isVaultUnlocked = false,
+                    items = emptyList(),
+                    filteredItems = emptyList(),
+                    healthReport = PasswordHealthAnalyzer.analyze(emptyList()),
+                    editingItem = null,
+                    isAddEditSheetOpen = false,
+                    generatedPassword = ""
+                )
+            }
+        }
+    }
+
+    private suspend fun refreshVaultItems() {
+        val items = repository.allVaultItems.first()
+        updateVaultItems(items)
+    }
+
+    private fun updateVaultItems(items: List<VaultItem>) {
+        val health = PasswordHealthAnalyzer.analyze(items)
+        _uiState.update { current ->
+            if (securityManager.isMasterLockEnabled() && !current.isVaultUnlocked) {
+                current
+            } else {
+                val filtered = applyFilterAndSort(
+                    items = items,
+                    query = current.searchQuery,
+                    filter = current.activeFilter,
+                    sort = current.sortOption
+                )
+                current.copy(
+                    items = items,
+                    filteredItems = filtered,
+                    healthReport = health
+                )
+            }
         }
     }
 
