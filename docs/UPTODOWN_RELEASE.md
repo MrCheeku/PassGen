@@ -55,7 +55,7 @@ For a future app update, increase `versionCode` and `versionName` in `app/build.
 - **Operating system:** Android
 - **Website:** https://techwithcheeku.lovable.app/
 - **Privacy policy:** https://github.com/MrCheeku/PassGen/blob/main/PRIVACY_POLICY.md
-- **Short description (59/70 characters):**
+- **Short description (63/70 characters):**
 
 > Strong password generator and offline encrypted personal vault.
 
@@ -70,6 +70,19 @@ Choose the most accurate category offered by Uptodown. The repository does not c
 Upload the signed `PassGen.apk` file in the Uptodown Developers Console. Set the app name to **PassGen**, author to **Mr.Cheeku**, operating system to **Android**, and select the most accurate available Tools/Security category. The package ID is read from the APK and should be `com.mrcheeku.passgen`.
 
 Use a square icon larger than 128 × 128 pixels (256 × 256 PNG or larger is recommended), high-quality screenshots from the real app, and a description that matches the shipped features. Select the actual distribution and license model; do not claim a license or feature the app does not have.
+
+### Screenshot set to capture before submission
+
+The repository does not currently include a finished Uptodown screenshot gallery. Capture 4–6 portrait screenshots directly from the signed build on an Android device or emulator, using fictional sample entries only:
+
+1. **Dashboard:** the main vault overview with sample data
+2. **Password Generator:** generated password, length and character options
+3. **Password Vault:** organized sample entries, favorites and search
+4. **Password Health:** weak/reused password indicators using fictional data, if visible in the shipped UI
+5. **Settings:** theme and Master Lock settings
+6. **Master PIN screen:** optional; do not show a real PIN or any personal information
+
+Keep each screenshot clean and legible, with no notification shade, personal account details, real passwords, debugging overlays or test banners. Do not use mockups or promotional artwork in place of screenshots from the running app.
 
 ## 5. Important package migration note
 
