@@ -222,9 +222,12 @@ class UptodownScreenshotsTest {
         check(outputDirectory.exists() || outputDirectory.mkdirs()) {
             "Unable to create the Uptodown screenshot output directory."
         }
-        composeTestRule.onRoot().captureRoboImage(
-            filePath = File(outputDirectory, "$filename.png").absolutePath
-        )
+        val outputFile = File(outputDirectory, "$filename.png")
+        composeTestRule.onRoot().captureRoboImage(filePath = outputFile.absolutePath)
+        check(outputFile.isFile && outputFile.length() > 0L) {
+            "Roborazzi did not write the $filename screenshot to ${outputFile.absolutePath}."
+        }
+        println("Created Uptodown preview: ${outputFile.absolutePath} (${outputFile.length()} bytes)")
     }
 
     private enum class ScreenshotTab(val title: String, val icon: ImageVector) {
