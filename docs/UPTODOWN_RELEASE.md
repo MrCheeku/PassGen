@@ -2,6 +2,8 @@
 
 PassGen production APKs must be signed with one stable upload key. The release workflow intentionally does not publish a debug-signed APK.
 
+**Existing tag warning:** the repository already has a `v1.0.0` release from the previous application package and debug-signed build. Do not reuse or overwrite that tag. The migrated `com.mrcheeku.passgen` package is set to version name `1.0.1` and version code `2`; its first signed release should use the new tag `v1.0.1`.
+
 ## 1. Create the upload key
 
 On the development computer, run:
