@@ -8,6 +8,10 @@ on:
       - "v*"
     paths:
       - ".github/workflows/android-apk.yml"
+      - "app/**"
+      - "gradle/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
   workflow_dispatch:
 
 permissions:
