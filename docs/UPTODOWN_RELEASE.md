@@ -42,7 +42,7 @@ After the PR containing the signed-release workflow has been merged into `main` 
 3. Download the `PassGen-Android-APK` artifact.
 4. Confirm that the file is named `PassGen.apk` and install-test it on a physical Android device before submitting it to a store.
 
-The workflow verifies the APK signature, ZIP alignment, and application ID. A `v*` tag also publishes the signed APK as a GitHub Release asset. A manual workflow run creates an artifact only.
+The workflow verifies the APK signature, ZIP alignment, and application ID. It also checks that the built version matches the intended release tag. A `v*` tag publishes the signed APK as a GitHub Release asset. A manual workflow run creates an artifact only. The current app supports Android 7.0 (API 24) and newer.
 
 For a future app update, increase `versionCode` and `versionName` in `app/build.gradle.kts`, then create a new, unique version tag.
 
@@ -69,11 +69,11 @@ Choose the most accurate category offered by Uptodown. The repository does not c
 
 Upload the signed `PassGen.apk` file in the Uptodown Developers Console. Set the app name to **PassGen**, author to **Mr.Cheeku**, operating system to **Android**, and select the most accurate available Tools/Security category. The package ID is read from the APK and should be `com.mrcheeku.passgen`.
 
-Use a square icon larger than 128 × 128 pixels (256 × 256 PNG or larger is recommended), high-quality screenshots from the real app, and a description that matches the shipped features. Select the actual distribution and license model; do not claim a license or feature the app does not have.
+Upload a square PNG icon at least 256 × 256 pixels (512 × 512 is a good working size). Uptodown's publication criteria reject invalid icons at or below 128 × 128 pixels. Provide at least four clear portrait screenshots of the real running app, covering the dashboard, generator, vault and settings. A featured image is separate from the screenshot gallery; Uptodown specifies an exact 1024 × 500 pixel banner for that field. Select the actual distribution and license model; do not claim a license or feature the app does not have.
 
 ### Screenshot set to capture before submission
 
-The repository does not contain an approved store screenshot gallery. Capture 4–6 portrait screenshots directly from the signed build on an Android device or emulator, using fictional sample entries only. The app's existing Compose/Robolectric tests are not used as store screenshots; submit genuine captures of the installed app, not mockups or test renders.
+The repository does not contain an approved store screenshot gallery. Capture at least four portrait screenshots directly from the installed app on an Android device or emulator, using fictional sample entries only. Uptodown recommends vertical Android screenshots and at least four representative images. The app's Compose/Robolectric tests are not store screenshots; submit genuine captures of the running interface, not mockups or test renders.
 
 1. **Dashboard:** the main vault overview with sample data
 2. **Password Generator:** generated password, length and character options
@@ -89,3 +89,20 @@ Keep each screenshot clean and legible, with no notification shade, personal acc
 The application ID changed from the old AI Studio package to `com.mrcheeku.passgen`. Android treats this as a different app, so an existing installation under the old package cannot be updated in place. Before removing the old app, export its encrypted vault backup. Install the new PassGen build and import that backup. Reconfigure the Master PIN in the new installation; the PIN itself is not included in the exported vault backup.
 
 Uptodown makes the final publication decision. A successful build or a completed submission does not guarantee acceptance.
+
+
+## Uptodown listing selections
+
+- **Distribution model:** Free
+- **In-app purchases:** No
+- **Subscription:** No
+- **Ads:** No
+- **License type:** Proprietary (the repository has no open-source license file)
+- **Country restriction:** Leave unrestricted unless you intentionally want to limit availability
+
+Uptodown's current developer documentation recommends a square PNG icon (at least 256 × 256), vertical screenshots for Android (at least four are recommended), and a 1024 × 500 pixel featured banner when using that separate field. Its publication criteria also require a valid square icon larger than 128 × 128 and review the app for complete, working functionality and accurate store information.
+
+Official references:
+- [How to publish an app on Uptodown](https://support.uptodown.com/hc/en-us/articles/360053260491-How-to-publish-an-app-on-Uptodown)
+- [Uptodown publication criteria](https://support.uptodown.com/hc/en-us/articles/360052792972-Uptodown-s-app-publication-criteria)
+- [Uptodown ASO guide](https://support.uptodown.com/hc/en-us/articles/37101277576205-ASO-guide-and-best-practices-when-publishing-apps-on-Uptodown)
