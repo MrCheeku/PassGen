@@ -8,7 +8,7 @@ PassGen is designed as an offline-first Android password generator and local cre
 
 When you use PassGen, the information you enter into the vault—such as account titles, usernames, passwords, website addresses, notes, favorites and timestamps—is stored locally on your Android device. PassGen does not require you to create an online account.
 
-Vault passwords and notes are encrypted locally using AES-GCM. New installations use Android Keystore-backed key material; if secure key initialization fails on a new device, vault encryption is disabled rather than creating a new plaintext-stored fallback key. The optional Master PIN is stored as a salted PBKDF2-HMAC-SHA256 verifier, not as a plaintext PIN. Other fields—including titles, usernames, website addresses, favorite flags and timestamps—remain in the local database and are not individually encrypted by the current field-encryption implementation. Protect access to your Android device.
+All user-entered credential text—including titles, usernames, passwords, website addresses and notes—is encrypted locally using AES-GCM. New Android installations use Android Keystore-backed key material; if secure key initialization fails on a new device, vault encryption is disabled rather than creating a new plaintext-stored fallback key. Older plaintext title, username and website fields are encrypted automatically when first loaded. The optional Master PIN is stored as a salted PBKDF2-HMAC-SHA256 verifier, not as a plaintext PIN. Favorite flags and timestamps remain ordinary database metadata. Protect access to your Android device.
 
 ## Information sent to the developer
 
