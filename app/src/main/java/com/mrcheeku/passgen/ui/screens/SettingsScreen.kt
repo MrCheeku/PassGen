@@ -508,7 +508,7 @@ fun SettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "Create a 4-8 digit Master PIN. This PIN will be required to access your vault on this device.",
+                        text = "Create a 4–8 digit Master PIN. PassGen cannot recover a forgotten PIN, so keep a separate encrypted backup and remember its backup passphrase before enabling this lock.",
                         style = MaterialTheme.typography.bodySmall,
                         color = ElegantDarkTextMuted
                     )
@@ -833,7 +833,7 @@ fun SettingsScreen(
                 ) {
                     if (exportedPayload == null) {
                         Text(
-                            text = "Set a passphrase to encrypt your backup with AES-256-GCM. Keep this passphrase secure, as it cannot be recovered if lost.",
+                            text = "Create a backup passphrase of at least 12 characters. PassGen encrypts the backup with AES-256-GCM; keep the passphrase private and store it separately from the backup file.",
                             style = MaterialTheme.typography.bodySmall,
                             color = ElegantDarkTextMuted
                         )
