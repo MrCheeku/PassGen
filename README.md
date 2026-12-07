@@ -205,7 +205,7 @@ PassGen currently implements several concrete security mechanisms:
 - Master-lock PINs are stored as salted **PBKDF2WithHmacSHA256** derived hashes rather than as plaintext PINs.
 - Backup files use a separate password-derived key and AES-GCM encrypted payload.
 
-The app also blocks Android screenshots and recent-app previews while open. Older installations retain PIN compatibility: their existing PIN hash is upgraded after a successful unlock. Security features have not been independently audited; users should keep a separate encrypted backup and use a strong backup passphrase.
+Production releases block Android screenshots and recent-app previews while open. The separate debug build used for store screenshots has this protection disabled and must not be distributed. Older installations retain PIN compatibility: their existing PIN hash is upgraded after a successful unlock. Security features have not been independently audited; users should keep a separate encrypted backup and use a strong backup passphrase.
 
 ---
 
