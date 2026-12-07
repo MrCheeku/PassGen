@@ -285,6 +285,125 @@ class PassGenSecurityTest {
 
 
     @Test
+    fun `master lock cools down after five failures and persists the cooldown`() {
+        withIsolatedPinPreferences { preferences ->
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val security = VaultSecurityManager(context)
+            assertTrue(security.setupMasterLock("5892"))
+
+            val start = 1_700_000_000_000L
+            repeat(4) { attempt ->
+                assertFalse(security.verifyMasterLock("0000", start + attempt))
+            }
+            assertEquals(0L, security.getMasterLockRetryDelayMillis(start + 4))
+            assertFalse(security.verifyMasterLock("0000", start + 4))
+
+            val recreatedManager = VaultSecurityManager(context)
+            assertEquals(30_000L, recreatedManager.getMasterLockRetryDelayMillis(start + 4))
+            assertFalse(recreatedManager.verifyMasterLock("5892", start + 5))
+            assertEquals(0L, recreatedManager.getMasterLockRetryDelayMillis(start + 30_004))
+            assertTrue(recreatedManager.verifyMasterLock("5892", start + 30_004))
+        }
+    }
+
+    @Test
+    fun `legacy master PIN is upgraded after successful verification`() {
+        withIsolatedPinPreferences { preferences ->
+            val salt = ByteArray(16) { (it + 1).toByte() }
+            val spec = javax.crypto.spec.PBEKeySpec("5892".toCharArray(), salt, 10_000, 256)
+            val legacyHash = try {
+                javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(spec).encoded
+            } finally {
+                spec.clearPassword()
+            }
+            preferences.edit()
+                .putBoolean("pref_lock_enabled", true)
+                .putString("pref_pin_salt", android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP))
+                .putString("pref_pin_hash", android.util.Base64.encodeToString(legacyHash, android.util.Base64.NO_WRAP))
+                .remove("pref_pin_iterations")
+                .commit()
+
+            val security = VaultSecurityManager(ApplicationProvider.getApplicationContext())
+            assertTrue(security.verifyMasterLock("5892", 1_700_000_000_000L))
+            assertEquals(120_000, preferences.getInt("pref_pin_iterations", 0))
+            assertTrue(security.verifyMasterLock("5892", 1_700_000_000_001L))
+        }
+    }
+
+    @Test
+    fun `legacy v1 encrypted backups remain readable`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val security = VaultSecurityManager(context)
+        val password = "LegacyBackup!2026"
+        val plaintext = """[{"title":"Legacy","password":"keep-me"}]"""
+        val salt = ByteArray(16) { (it + 2).toByte() }
+        val iv = ByteArray(12) { (it + 3).toByte() }
+        val spec = javax.crypto.spec.PBEKeySpec(password.toCharArray(), salt, 10_000, 256)
+        val keyBytes = try {
+            javax.crypto.SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            javax.crypto.Cipher.ENCRYPT_MODE,
+            javax.crypto.spec.SecretKeySpec(keyBytes, "AES"),
+            javax.crypto.spec.GCMParameterSpec(128, iv)
+        )
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        val saltB64 = android.util.Base64.encodeToString(salt, android.util.Base64.NO_WRAP)
+        val ivB64 = android.util.Base64.encodeToString(iv, android.util.Base64.NO_WRAP)
+        val ciphertextB64 = android.util.Base64.encodeToString(ciphertext, android.util.Base64.NO_WRAP)
+        val backup = """
+            {
+              "app": "PassGen",
+              "format": "encrypted_vault_v1",
+              "salt": "$saltB64",
+              "iv": "$ivB64",
+              "ciphertext": "$ciphertextB64"
+            }
+        """.trimIndent()
+
+        assertEquals(plaintext, security.decryptBackupPayload(backup, password))
+    }
+
+    private fun withIsolatedPinPreferences(block: (android.content.SharedPreferences) -> Unit) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val preferences = context.getSharedPreferences("passgen_vault_security", Context.MODE_PRIVATE)
+        val keys = listOf(
+            "pref_lock_enabled",
+            "pref_pin_hash",
+            "pref_pin_salt",
+            "pref_pin_iterations",
+            "pref_pin_failed_attempts",
+            "pref_pin_lockout_until"
+        )
+        val previous = keys.associateWith { preferences.all[it] }
+        preferences.edit().apply {
+            keys.forEach { remove(it) }
+            commit()
+        }
+
+        try {
+            block(preferences)
+        } finally {
+            val editor = preferences.edit()
+            keys.forEach { editor.remove(it) }
+            previous.forEach { (key, value) ->
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                }
+            }
+            editor.commit()
+        }
+    }
+
+    @Test
     fun `password generator honours uppercase and symbol only selections at boundary lengths`() {
         val uppercase = PasswordGenerator.generate(
             PasswordGenerator.GeneratorOptions(
