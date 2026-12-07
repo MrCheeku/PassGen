@@ -65,9 +65,8 @@ PassGen's UI is built from focused Jetpack Compose screens and reusable componen
 ### Architecture & Storage
 <img src="https://img.shields.io/badge/Jetpack%20Compose-UI-4285F4?style=flat-square&logo=android&logoColor=white" alt="Jetpack Compose" />
 <img src="https://img.shields.io/badge/Room-Local%20Database-6B4EFF?style=flat-square" alt="Room" />
-<img src="https://img.shields.io/badge/Retrofit-Network%20Layer-48B983?style=flat-square" alt="Retrofit" />
-<img src="https://img.shields.io/badge/OkHttp-HTTP%20Client-111827?style=flat-square" alt="OkHttp" />
-<img src="https://img.shields.io/badge/Moshi-JSON-111827?style=flat-square" alt="Moshi" />
+<img src="https://img.shields.io/badge/Room-Local%20Persistence-6B4EFF?style=flat-square" alt="Room local persistence" />
+<img src="https://img.shields.io/badge/Android%20Storage%20Access%20Framework-Backup%20Files-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android Storage Access Framework" />
 
 ### Security
 <img src="https://img.shields.io/badge/AES--256--GCM-Encryption-111827?style=flat-square" alt="AES-256-GCM" />
@@ -212,9 +211,7 @@ The app also blocks Android screenshots and recent-app previews while open. Olde
 
 ## 📲 Download for Android
 
-<a href="https://github.com/MrCheeku/PassGen/releases/latest/download/PassGen.apk"><img src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Download PassGen Android APK" /></a>
-
-Download the latest APK from [GitHub Releases](https://github.com/MrCheeku/PassGen/releases). On your Android phone, open the downloaded `PassGen.apk` file and follow Android's installation prompts. You may need to allow your browser or file manager to install apps from that source.
+The repository's historical `v1.0.0` APK predates the package migration and uses the old application ID. **Do not install or distribute that file as the current PassGen release.** The migrated app is version `1.0.1` (version code `2`), and its production-signed APK will be published after the permanent upload key is configured and the release is verified.
 
 > **Release signing:** production APKs are built as release variants and signed with the developer-controlled upload keystore. GitHub Actions requires the `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets. See [the signed release guide](docs/UPTODOWN_RELEASE.md) before building or publishing.
 
@@ -248,7 +245,7 @@ gradle assembleDebug
 
 > The repository currently uses Gradle project configuration but does not include a checked-in `gradlew` wrapper script. Opening the project in Android Studio is the easiest setup path.
 
-The Android module is configured for `compileSdk` 36 and `targetSdk` 36, with Java source/target compatibility set to Java 11.
+The Android module is configured for `compileSdk` 37, `targetSdk` 36, and `minSdk` 24, with Java source/target compatibility set to Java 11.
 
 ---
 
@@ -269,14 +266,15 @@ Encrypted backups are represented as a small JSON envelope:
 ```json
 {
   "app": "PassGen",
-  "format": "encrypted_vault_v1",
+  "format": "encrypted_vault_v2",
+  "iterations": 120000,
   "salt": "…",
   "iv": "…",
   "ciphertext": "…"
 }
 ```
 
-The encrypted payload is generated from vault data and a user-supplied export password.
+The encrypted payload is generated from vault data and a passphrase of at least 12 characters. PassGen can save the JSON backup through Android's system file picker or copy the encrypted text to the clipboard. Import supports selecting a JSON file or pasting its contents. New exports use the v2 format; older v1 backups remain supported.
 
 ---
 
