@@ -120,6 +120,7 @@ fun SettingsScreen(
     onImportBackup: suspend (String, String) -> Result<Int>,
     onClearAllData: () -> Unit,
     onCopyText: (String, String) -> Unit,
+    onDocumentPickerActiveChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -793,6 +794,7 @@ fun SettingsScreen(
         val createBackupLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.CreateDocument("application/json")
         ) { uri ->
+            onDocumentPickerActiveChanged(false)
             val backupText = exportedPayload
             if (uri != null && backupText != null) {
                 coroutineScope.launch {
@@ -907,7 +909,10 @@ fun SettingsScreen(
                 } else {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
-                            onClick = { createBackupLauncher.launch("PassGen-Backup.json") },
+                            onClick = {
+                                onDocumentPickerActiveChanged(true)
+                                createBackupLauncher.launch("PassGen-Backup.json")
+                            },
                             shape = RoundedCornerShape(14.dp),
                             border = BorderStroke(1.dp, ElegantDarkBorder),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = ElegantDarkPrimary)
@@ -952,6 +957,7 @@ fun SettingsScreen(
         val importBackupLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.OpenDocument()
         ) { uri ->
+            onDocumentPickerActiveChanged(false)
             if (uri != null) {
                 coroutineScope.launch {
                     val result = runCatching {
@@ -993,7 +999,10 @@ fun SettingsScreen(
                         color = ElegantDarkTextMuted
                     )
                     OutlinedButton(
-                        onClick = { importBackupLauncher.launch(arrayOf("application/json", "text/plain")) },
+                        onClick = {
+                            onDocumentPickerActiveChanged(true)
+                            importBackupLauncher.launch(arrayOf("application/json", "text/plain"))
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, ElegantDarkBorder),
