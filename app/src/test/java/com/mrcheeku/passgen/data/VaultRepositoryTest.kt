@@ -34,7 +34,7 @@ class VaultRepositoryTest {
     }
 
     @Test
-    fun `save trims metadata and encrypts password and notes`() = runBlocking {
+    fun `save encrypts all credential text fields and decrypts them for the UI`() = runBlocking {
         val password = "VerySecretPassword!2026"
         val notes = " private recovery note "
 
@@ -49,18 +49,50 @@ class VaultRepositoryTest {
         )
 
         val stored = dao.getById(id)!!
-        assertEquals("Example Account", stored.title)
-        assertEquals("cheeku", stored.username)
-        assertEquals("https://example.test", stored.website)
+        assertNotEquals("Example Account", stored.title)
+        assertNotEquals("cheeku", stored.username)
+        assertNotEquals("https://example.test", stored.website)
         assertNotEquals(password, stored.encryptedPassword)
         assertNotEquals(notes.trim(), stored.encryptedNotes)
+        assertTrue(stored.title.startsWith("v1:"))
+        assertTrue(stored.username.startsWith("v1:"))
+        assertTrue(stored.website.startsWith("v1:"))
         assertTrue(stored.encryptedPassword.startsWith("v1:"))
         assertTrue(stored.encryptedNotes.startsWith("v1:"))
 
         val restored = repository.allVaultItems.first().single()
+        assertEquals("Example Account", restored.title)
+        assertEquals("cheeku", restored.username)
         assertEquals(password, restored.password)
+        assertEquals("https://example.test", restored.website)
         assertEquals(notes.trim(), restored.notes)
         assertEquals(id, restored.id)
+    }
+
+    @Test
+    fun `legacy plaintext metadata remains readable and is encrypted on the next save`() = runBlocking {
+        dao.insert(
+            VaultEntity(
+                title = "Legacy account",
+                username = "legacy-user",
+                encryptedPassword = securityManager.encryptAtRest("LegacySecret!2026"),
+                website = "https://legacy.test",
+                encryptedNotes = securityManager.encryptAtRest("legacy note")
+            )
+        )
+
+        val legacy = repository.allVaultItems.first().single()
+        assertEquals("Legacy account", legacy.title)
+        assertEquals("legacy-user", legacy.username)
+        assertEquals("https://legacy.test", legacy.website)
+
+        repository.saveItem(legacy.copy(title = "Migrated account"))
+
+        val saved = dao.getById(legacy.id)!!
+        assertTrue(saved.title.startsWith("v1:"))
+        assertTrue(saved.username.startsWith("v1:"))
+        assertTrue(saved.website.startsWith("v1:"))
+        assertEquals("Migrated account", repository.allVaultItems.first().single().title)
     }
 
     @Test
