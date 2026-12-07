@@ -56,6 +56,7 @@ import com.mrcheeku.passgen.ui.theme.ElegantDarkWeak
 @Composable
 fun MasterLockScreen(
     onUnlockAttempt: (String) -> Boolean,
+    onLockoutRemainingMillis: () -> Long,
     modifier: Modifier = Modifier
 ) {
     var enteredPin by remember { mutableStateOf("") }
@@ -80,7 +81,12 @@ fun MasterLockScreen(
         if (enteredPin.isEmpty()) return
         val success = onUnlockAttempt(enteredPin)
         if (!success) {
-            errorMessage = "Incorrect PIN. Please try again."
+            val retrySeconds = (onLockoutRemainingMillis() + 999L) / 1_000L
+            errorMessage = if (retrySeconds > 0L) {
+                "Too many incorrect attempts. Try again in $retrySeconds seconds."
+            } else {
+                "Incorrect PIN. Please try again."
+            }
             enteredPin = ""
         }
     }
