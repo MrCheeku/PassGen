@@ -70,7 +70,7 @@ class VaultRepositoryTest {
     }
 
     @Test
-    fun `legacy plaintext metadata remains readable and is encrypted on the next save`() = runBlocking {
+    fun `legacy plaintext metadata is readable and automatically encrypted on load`() = runBlocking {
         dao.insert(
             VaultEntity(
                 title = "Legacy account",
@@ -86,13 +86,11 @@ class VaultRepositoryTest {
         assertEquals("legacy-user", legacy.username)
         assertEquals("https://legacy.test", legacy.website)
 
-        repository.saveItem(legacy.copy(title = "Migrated account"))
-
         val saved = dao.getById(legacy.id)!!
         assertTrue(saved.title.startsWith("v1:"))
         assertTrue(saved.username.startsWith("v1:"))
         assertTrue(saved.website.startsWith("v1:"))
-        assertEquals("Migrated account", repository.allVaultItems.first().single().title)
+        assertEquals("Legacy account", repository.allVaultItems.first().single().title)
     }
 
     @Test
