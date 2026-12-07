@@ -31,7 +31,7 @@
 | **Encrypted Backups** | Creates AES-GCM backups with PBKDF2-HMAC-SHA256 (120,000 iterations); imports older v1 backups using their original KDF settings. |
 | **Theme Support** | Includes persisted system, dark, and light theme preferences. |
 
-> **Security note:** the current implementation includes a fallback local key path for environments where Android Keystore is unavailable. Review that behavior carefully before treating the project as a production security product.
+> **Security note:** older installations may contain a legacy locally stored fallback key so existing vault data can remain readable if Android Keystore becomes unavailable. New Android installations fail closed instead of creating a new locally stored fallback key. PassGen has not undergone an independent security audit.
 
 ---
 
@@ -214,6 +214,8 @@ The app also blocks Android screenshots and recent-app previews while open. Olde
 The repository's historical `v1.0.0` APK predates the package migration and uses the old application ID. **Do not install or distribute that file as the current PassGen release.** The migrated app is version `1.0.1` (version code `2`), and its production-signed APK will be published after the permanent upload key is configured and the release is verified.
 
 > **Release signing:** production APKs are built as release variants and signed with the developer-controlled upload keystore. GitHub Actions requires the `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets. See [the signed release guide](docs/UPTODOWN_RELEASE.md) before building or publishing.
+
+> **Store screenshots:** Android CI also provides a `PassGen-Screenshot-Only` debug artifact so genuine screenshots can be captured despite the production app's screenshot protection. This debug APK is for screenshots only and must never be distributed. The production-signed `PassGen-Android-APK` is the only artifact suitable for release.
 
 ---
 
