@@ -27,7 +27,7 @@
 | **Password Generator** | Generates passwords from uppercase, lowercase, numbers, and symbols with configurable length from 6–64 characters. |
 | **Password Vault** | Stores credential records including title, username, password, website, notes, favorites, and timestamps. |
 | **Master Lock** | Stores a salted PBKDF2-HMAC-SHA256 PIN verifier (120,000 iterations), with a 30-second cooldown after five failed attempts. |
-| **At-Rest Encryption** | Uses AES-256-GCM for sensitive vault fields and Android Keystore-backed key material when available. |
+| **At-Rest Encryption** | Encrypts all user-entered credential text fields (title, username, password, website and notes) with AES-256-GCM. Legacy plaintext metadata is upgraded when first loaded. |
 | **Encrypted Backups** | Creates AES-GCM backups with PBKDF2-HMAC-SHA256 (120,000 iterations); imports older v1 backups using their original KDF settings. |
 | **Theme Support** | Includes persisted system, dark, and light theme preferences. |
 
@@ -201,7 +201,7 @@ The structure is intentionally grouped by responsibility so a new contributor ca
 PassGen currently implements several concrete security mechanisms:
 
 - **SecureRandom** is used for password generation and security salts/IVs.
-- Vault passwords and sensitive notes are encrypted at rest with **AES/GCM/NoPadding**, using a 256-bit Android Keystore key when available.
+- All user-entered credential text—titles, usernames, passwords, website addresses and notes—is encrypted at rest with **AES/GCM/NoPadding**, using a 256-bit Android Keystore key. Legacy plaintext metadata is encrypted when first loaded.
 - Master-lock PINs are stored as salted **PBKDF2WithHmacSHA256** derived hashes rather than as plaintext PINs.
 - Backup files use a separate password-derived key and AES-GCM encrypted payload.
 
