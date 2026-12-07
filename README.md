@@ -280,6 +280,12 @@ The encrypted payload is generated from vault data and a user-supplied export pa
 
 ---
 
+## 🔏 Privacy
+
+PassGen's [Privacy Policy](PRIVACY_POLICY.md) explains local vault storage, encrypted backups and the app's current permission model.
+
+---
+
 ## 🌐 Official Links
 
 <div align="center">
