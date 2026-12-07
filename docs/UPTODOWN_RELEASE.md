@@ -46,6 +46,25 @@ The workflow verifies the APK signature, ZIP alignment, and application ID. A `v
 
 For a future app update, increase `versionCode` and `versionName` in `app/build.gradle.kts`, then create a new, unique version tag.
 
+## Uptodown listing details
+
+- **App name:** PassGen
+- **Author:** Mr.Cheeku
+- **Package ID:** `com.mrcheeku.passgen`
+- **Version:** `1.0.1` (version code `2`)
+- **Operating system:** Android
+- **Website:** https://techwithcheeku.lovable.app/
+- **Privacy policy:** https://github.com/MrCheeku/PassGen/blob/main/PRIVACY_POLICY.md
+- **Short description (59/70 characters):**
+
+> Strong password generator and offline encrypted personal vault.
+
+- **Long description (87 words):**
+
+PassGen is an offline-first Android password generator and personal credential vault. Create strong passwords using adjustable length and character options, check password strength, and save account details in a private local vault. Sensitive passwords and notes are encrypted on the device, and you can protect access with a Master PIN. Export or restore your vault using an encrypted backup protected by your own passphrase. Organize entries with favorites, search, and password-health checks, and switch between dark, light, or system themes. PassGen does not require an online account.
+
+Choose the most accurate category offered by Uptodown. The repository does not contain an open-source license file, so do not select an open-source license unless you add and intend to use one. Select the distribution and license options that match your actual release plans. The current app has no advertising, paid features or subscription flow.
+
 ## 4. Submit to Uptodown
 
 Upload the signed `PassGen.apk` file in the Uptodown Developers Console. Set the app name to **PassGen**, author to **Mr.Cheeku**, operating system to **Android**, and select the most accurate available Tools/Security category. The package ID is read from the APK and should be `com.mrcheeku.passgen`.
