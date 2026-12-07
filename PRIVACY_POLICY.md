@@ -16,9 +16,9 @@ The current PassGen app does not request the Android Internet permission and doe
 
 ## Encrypted backup files
 
-You can choose to export your vault as an encrypted backup protected by a passphrase. The export is initiated by you. The resulting file is saved or shared through the Android file picker or share destination you select. PassGen does not automatically upload that file to the developer.
+You can export your vault as an encrypted JSON backup protected by a passphrase of at least 12 characters. The export is initiated by you. PassGen can save the backup to a location you choose through Android's system file picker, or copy the encrypted backup text to the clipboard. To restore a backup, you can select a saved JSON file or paste its contents into PassGen. PassGen does not automatically upload backup files to the developer.
 
-You are responsible for choosing a strong backup passphrase and keeping the exported file somewhere safe. Anyone with access to both the backup file and its passphrase may be able to read the backup contents.
+You are responsible for choosing a strong backup passphrase and keeping the exported file somewhere safe. Store the passphrase separately from the backup file. Anyone with access to both the backup file and its passphrase may be able to read the backup contents. If you use the clipboard option, remember that the encrypted backup text remains in the clipboard until another item replaces it or Android clears it.
 
 ## Device storage, deletion and backups
 
