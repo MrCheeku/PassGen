@@ -215,19 +215,16 @@ class UptodownScreenshotsTest {
         }
 
         composeTestRule.waitForIdle()
-        val outputDirectory = File(
-            System.getProperty("passgen.screenshot.outputDir")
-                ?: "build/uptodown-screenshots"
-        )
+        val outputDirectory = File("src/test/screenshots/uptodown")
         check(outputDirectory.exists() || outputDirectory.mkdirs()) {
             "Unable to create the Uptodown screenshot output directory."
         }
         val outputFile = File(outputDirectory, "$filename.png")
-        composeTestRule.onRoot().captureRoboImage(filePath = outputFile.absolutePath)
+        composeTestRule.onRoot().captureRoboImage(filePath = outputFile.path)
         check(outputFile.isFile && outputFile.length() > 0L) {
-            "Roborazzi did not write the $filename screenshot to ${outputFile.absolutePath}."
+            "Roborazzi did not write the $filename screenshot to ${outputFile.path}."
         }
-        println("Created Uptodown preview: ${outputFile.absolutePath} (${outputFile.length()} bytes)")
+        println("Created Uptodown preview: ${outputFile.path} (${outputFile.length()} bytes)")
     }
 
     private enum class ScreenshotTab(val title: String, val icon: ImageVector) {
