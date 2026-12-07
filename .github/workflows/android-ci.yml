@@ -67,7 +67,7 @@ jobs:
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("### PassGen line coverage\n\n")
               summary.write(f"**{percent:.2f}%** ({covered}/{total} measured lines)\n\n")
-              summary.write("Scope: `com.example.data` and `com.example.security`; generated Room implementation classes excluded.\n")
+              summary.write("Scope: `com.mrcheeku.passgen.data` and `com.mrcheeku.passgen.security`; generated Room implementation classes excluded.\n")
           print(f"PassGen line coverage: {percent:.2f}% ({covered}/{total})")
           PY
 
