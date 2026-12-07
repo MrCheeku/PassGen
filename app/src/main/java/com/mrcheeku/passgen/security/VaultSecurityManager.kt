@@ -6,6 +6,7 @@ import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import org.json.JSONObject
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -50,6 +51,8 @@ class VaultSecurityManager(context: Context) {
         private const val PIN_LOCKOUT_DURATION_MILLIS = 30_000L
         private const val MIN_ACCEPTED_PBKDF2_ITERATIONS = 10_000
         private const val MAX_ACCEPTED_PBKDF2_ITERATIONS = 1_000_000
+        private const val MAX_BACKUP_PAYLOAD_CHARS = 10 * 1024 * 1024
+        private const val MAX_BACKUP_PASSWORD_LENGTH = 1_024
     }
 
     init {
@@ -256,7 +259,7 @@ class VaultSecurityManager(context: Context) {
     }
 
     fun setupMasterLock(pin: String): Boolean {
-        if (pin.length < 4) return false
+        if (pin.length !in 4..8 || pin.any { !it.isDigit() }) return false
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
         val hash = hashPin(pin, salt, PIN_PBKDF2_ITERATIONS)
@@ -392,7 +395,9 @@ class VaultSecurityManager(context: Context) {
     // --- Encrypted Backup Export & Import ---
 
     fun encryptBackupPayload(jsonContent: String, exportPassword: String): String {
-        require(exportPassword.isNotEmpty()) { "Backup password must not be empty" }
+        require(exportPassword.length in 12..MAX_BACKUP_PASSWORD_LENGTH) {
+            "Use a backup passphrase between 12 and 1024 characters."
+        }
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
 
@@ -423,30 +428,47 @@ class VaultSecurityManager(context: Context) {
     }
 
     fun decryptBackupPayload(payloadJson: String, exportPassword: String): String {
-        require(exportPassword.isNotEmpty()) { "Password cannot be empty" }
+        require(payloadJson.length <= MAX_BACKUP_PAYLOAD_CHARS) {
+            "Backup file is too large."
+        }
+        require(exportPassword.isNotEmpty() && exportPassword.length <= MAX_BACKUP_PASSWORD_LENGTH) {
+            "Invalid backup passphrase length."
+        }
 
-        val saltMatch = Regex("\"salt\"\\s*:\\s*\"([^\"]+)\"").find(payloadJson)?.groupValues?.get(1)
-            ?: error("Invalid backup format: missing salt")
-        val ivMatch = Regex("\"iv\"\\s*:\\s*\"([^\"]+)\"").find(payloadJson)?.groupValues?.get(1)
-            ?: error("Invalid backup format: missing iv")
-        val cipherMatch = Regex("\"ciphertext\"\\s*:\\s*\"([^\"]+)\"").find(payloadJson)?.groupValues?.get(1)
-            ?: error("Invalid backup format: missing ciphertext")
+        val envelope = JSONObject(payloadJson)
+        check(envelope.optString("app") == "PassGen") {
+            "This file is not a PassGen backup."
+        }
+        val format = envelope.optString("format")
+        check(format == "encrypted_vault_v1" || format == "encrypted_vault_v2") {
+            "Unsupported PassGen backup format."
+        }
+        check(envelope.has("salt")) { "Invalid backup format: missing salt" }
+        check(envelope.has("iv")) { "Invalid backup format: missing iv" }
+        check(envelope.has("ciphertext")) { "Invalid backup format: missing ciphertext" }
 
-        val salt = Base64.decode(saltMatch, Base64.NO_WRAP)
-        val iv = Base64.decode(ivMatch, Base64.NO_WRAP)
-        val cipherBytes = Base64.decode(cipherMatch, Base64.NO_WRAP)
-        val iterations = Regex("\"iterations\"\\s*:\\s*(\\d+)")
-            .find(payloadJson)?.groupValues?.get(1)?.toIntOrNull()
-            ?: LEGACY_BACKUP_PBKDF2_ITERATIONS
+        val salt = Base64.decode(envelope.getString("salt"), Base64.NO_WRAP)
+        val iv = Base64.decode(envelope.getString("iv"), Base64.NO_WRAP)
+        val cipherBytes = Base64.decode(envelope.getString("ciphertext"), Base64.NO_WRAP)
+        require(salt.size == 16) { "Invalid backup salt." }
+        require(iv.size == GCM_IV_LENGTH) { "Invalid backup initialization vector." }
+        require(cipherBytes.size >= GCM_TAG_LENGTH / 8) { "Backup ciphertext is truncated." }
+
+        val iterations = if (envelope.has("iterations")) {
+            envelope.getInt("iterations")
+        } else {
+            check(format == "encrypted_vault_v1") {
+                "Invalid backup format: missing key-derivation settings."
+            }
+            LEGACY_BACKUP_PBKDF2_ITERATIONS
+        }
         require(iterations in MIN_ACCEPTED_PBKDF2_ITERATIONS..MAX_ACCEPTED_PBKDF2_ITERATIONS) {
             "Unsupported backup key-derivation settings."
         }
-        val secretKey = deriveBackupKey(exportPassword, salt, iterations)
 
+        val secretKey = deriveBackupKey(exportPassword, salt, iterations)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH, iv))
-
-        val decryptedBytes = cipher.doFinal(cipherBytes)
-        return String(decryptedBytes, Charsets.UTF_8)
+        return String(cipher.doFinal(cipherBytes), Charsets.UTF_8)
     }
 }
