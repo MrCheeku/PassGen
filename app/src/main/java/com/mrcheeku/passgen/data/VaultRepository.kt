@@ -14,19 +14,52 @@ class VaultRepository(
 ) {
 
     val allVaultItems: Flow<List<VaultItem>> = vaultDao.getAllVaultItems().map { entities ->
-        entities.map { entity ->
-            VaultItem(
+        val items = ArrayList<VaultItem>(entities.size)
+        for (entity in entities) {
+            val title = securityManager.decryptAtRest(entity.title)
+            val username = securityManager.decryptAtRest(entity.username)
+            val password = securityManager.decryptAtRest(entity.encryptedPassword)
+            val website = securityManager.decryptAtRest(entity.website)
+            val notes = securityManager.decryptAtRest(entity.encryptedNotes)
+
+            // Migrate metadata written in older versions as plaintext. Existing
+            // encrypted values are left untouched; legacy values remain readable.
+            val migratedEntity = entity.copy(
+                title = if (entity.title.isEmpty() || entity.title.startsWith("v1:")) {
+                    entity.title
+                } else {
+                    securityManager.encryptAtRest(title)
+                },
+                username = if (entity.username.isEmpty() || entity.username.startsWith("v1:")) {
+                    entity.username
+                } else {
+                    securityManager.encryptAtRest(username)
+                },
+                website = if (entity.website.isEmpty() || entity.website.startsWith("v1:")) {
+                    entity.website
+                } else {
+                    securityManager.encryptAtRest(website)
+                }
+            )
+            if (migratedEntity != entity) {
+                withContext(Dispatchers.IO) {
+                    vaultDao.update(migratedEntity)
+                }
+            }
+
+            items += VaultItem(
                 id = entity.id,
-                title = securityManager.decryptAtRest(entity.title),
-                username = securityManager.decryptAtRest(entity.username),
-                password = securityManager.decryptAtRest(entity.encryptedPassword),
-                website = securityManager.decryptAtRest(entity.website),
-                notes = securityManager.decryptAtRest(entity.encryptedNotes),
+                title = title,
+                username = username,
+                password = password,
+                website = website,
+                notes = notes,
                 isFavorite = entity.isFavorite,
                 createdAt = entity.createdAt,
                 updatedAt = entity.updatedAt
             )
         }
+        items
     }
 
     suspend fun saveItem(item: VaultItem): Long = withContext(Dispatchers.IO) {
