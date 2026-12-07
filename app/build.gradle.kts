@@ -11,7 +11,7 @@ plugins {
 }
 
 android {
-  namespace = "com.example"
+  namespace = "com.mrcheeku.passgen"
   compileSdk { version = release(37) }
 
   defaultConfig {
