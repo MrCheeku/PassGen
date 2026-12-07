@@ -1,6 +1,6 @@
 # PassGen Privacy Policy
 
-**Effective date:** 5 December 2026  
+**Effective date:** December 7, 2026  
 **Developer:** Mr.Cheeku  
 **Application:** PassGen for Android  
 **Source code:** [github.com/MrCheeku/PassGen](https://github.com/MrCheeku/PassGen)
@@ -22,15 +22,15 @@ PassGen does not require you to create an account.
 
 The current app implementation stores vault records and app preferences locally on your Android device. The current Android manifest does not declare the Android Internet permission, and the app is designed for offline, local use. The current source does not identify a PassGen-operated server to which vault information is sent.
 
-Passwords and notes in the vault are encrypted at rest using AES-GCM. The app uses Android Keystore key material when available. The app PIN is stored as a salted PBKDF2-HMAC-SHA256 derived value, not as the plain PIN.
+Passwords and notes in the vault are encrypted at rest using AES-GCM. New Android installations use Android Keystore key material; if secure key initialization fails, the app fails closed instead of creating a new locally stored fallback key. The app PIN is stored as a salted PBKDF2-HMAC-SHA256 derived value, not as the plain PIN. Titles, usernames, website addresses, favorite flags and record metadata are not individually encrypted by the current field-encryption implementation.
 
 Other vault fields—such as titles, usernames, website addresses, and record metadata—are stored in the local app database and are not individually encrypted by the current field-encryption implementation. Protect your device with its screen lock and keep Android up to date.
 
 ## 3. Backups and exports
 
-If you choose to export a vault backup, PassGen creates an encrypted backup that is protected by the export password you provide. You control where that file is saved and whether you share it. Anyone who obtains the backup file and its export password may be able to access its contents.
+If you choose to export a vault backup, PassGen creates an encrypted JSON backup protected by a passphrase of at least 12 characters. You can save it through Android's system file picker or copy the encrypted text to the clipboard. You can restore by selecting a JSON file or pasting its contents. PassGen does not automatically upload backup files. The encrypted text remains in the clipboard until another item replaces it or Android clears it. Anyone who obtains the backup file and its passphrase may be able to access its contents.
 
-PassGen's Android manifest allows Android backup. Depending on your device, Android version, and backup settings, Android system backup or device-transfer features may copy app data. Those features are controlled by Android and your device provider, not by the PassGen developer. Keep your device account and backup settings secure.
+Android cloud-backup and device-transfer rules exclude the vault database and local vault-key preferences so that the local vault is not restored separately from its encryption key. Keep a separate encrypted PassGen backup when you need to move your vault to another device.
 
 ## 4. Sharing and sale of information
 
