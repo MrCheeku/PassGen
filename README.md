@@ -26,9 +26,9 @@
 |---|---|
 | **Password Generator** | Generates passwords from uppercase, lowercase, numbers, and symbols with configurable length from 6–64 characters. |
 | **Password Vault** | Stores credential records including title, username, password, website, notes, favorites, and timestamps. |
-| **Master Lock** | Supports an app-level PIN lock with salted PBKDF2-HMAC-SHA256 verification. |
+| **Master Lock** | Stores a salted PBKDF2-HMAC-SHA256 PIN verifier (120,000 iterations), with a 30-second cooldown after five failed attempts. |
 | **At-Rest Encryption** | Uses AES-256-GCM for sensitive vault fields and Android Keystore-backed key material when available. |
-| **Encrypted Backups** | Exports and imports the vault through an encrypted JSON envelope protected by a user-supplied password. |
+| **Encrypted Backups** | Creates AES-GCM backups with PBKDF2-HMAC-SHA256 (120,000 iterations); imports older v1 backups using their original KDF settings. |
 | **Theme Support** | Includes persisted system, dark, and light theme preferences. |
 
 > **Security note:** the current implementation includes a fallback local key path for environments where Android Keystore is unavailable. Review that behavior carefully before treating the project as a production security product.
@@ -206,7 +206,7 @@ PassGen currently implements several concrete security mechanisms:
 - Master-lock PINs are stored as salted **PBKDF2WithHmacSHA256** derived hashes rather than as plaintext PINs.
 - Backup files use a separate password-derived key and AES-GCM encrypted payload.
 
-This README describes the implementation currently present in the repository; it is not a claim of independent security auditing.
+The app also blocks Android screenshots and recent-app previews while open. Older installations retain PIN compatibility: their existing PIN hash is upgraded after a successful unlock. Security features have not been independently audited; users should keep a separate encrypted backup and use a strong backup passphrase.
 
 ---
 
