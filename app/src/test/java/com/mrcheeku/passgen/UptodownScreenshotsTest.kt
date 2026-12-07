@@ -38,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -214,8 +215,15 @@ class UptodownScreenshotsTest {
         }
 
         composeTestRule.waitForIdle()
+        val outputDirectory = File(
+            System.getProperty("passgen.screenshot.outputDir")
+                ?: "build/uptodown-screenshots"
+        )
+        check(outputDirectory.exists() || outputDirectory.mkdirs()) {
+            "Unable to create the Uptodown screenshot output directory."
+        }
         composeTestRule.onRoot().captureRoboImage(
-            filePath = "src/test/screenshots/uptodown/$filename.png"
+            filePath = File(outputDirectory, "$filename.png").absolutePath
         )
     }
 
