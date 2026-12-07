@@ -8,7 +8,7 @@ PassGen is designed as an offline-first Android password generator and local cre
 
 When you use PassGen, the information you enter into the vault—such as account titles, usernames, passwords, website addresses, notes, favorites and timestamps—is stored locally on your Android device. PassGen does not require you to create an online account.
 
-Vault passwords and notes are encrypted locally using AES-GCM. New installations use Android Keystore-backed key material when available. The optional Master PIN is stored as a salted PBKDF2-HMAC-SHA256 verifier, not as a plaintext PIN.
+Vault passwords and notes are encrypted locally using AES-GCM. New installations use Android Keystore-backed key material; if secure key initialization fails on a new device, vault encryption is disabled rather than creating a new plaintext-stored fallback key. The optional Master PIN is stored as a salted PBKDF2-HMAC-SHA256 verifier, not as a plaintext PIN. Other fields—including titles, usernames, website addresses, favorite flags and timestamps—remain in the local database and are not individually encrypted by the current field-encryption implementation. Protect access to your Android device.
 
 ## Information sent to the developer
 
@@ -22,7 +22,7 @@ You are responsible for choosing a strong backup passphrase and keeping the expo
 
 ## Device storage, deletion and backups
 
-Vault data remains on the device until you delete entries, clear the app's data, or uninstall the app. Android device backup and transfer rules exclude the vault database and local vault-key preferences so that an encrypted vault is not restored separately from its device key. Keep a separate encrypted PassGen backup when you need to move your vault to another device.
+Vault data remains on the device until you delete entries, clear the app's data, or uninstall the app. Android cloud-backup and device-transfer rules exclude the vault database and local vault-key preferences so that an encrypted vault is not restored separately from its device key. Keep a separate encrypted PassGen backup when you need to move your vault to another device.
 
 If you uninstall PassGen or clear its app data without first exporting a backup, locally stored vault data may be permanently lost.
 
