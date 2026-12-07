@@ -33,16 +33,28 @@ $bytes = [System.IO.File]::ReadAllBytes("my-upload-key.jks")
 
 Copy the resulting single-line value into `KEYSTORE_BASE64`. Do not put the key, its passwords, or the Base64 value in repository files, commits, issues, or pull requests.
 
-## 3. Build the release APK
+## 3. Capture genuine store screenshots
 
-After the PR containing the signed-release workflow has been merged into `main` and the three secrets are configured:
+The Android CI workflow uploads a separate artifact named **`PassGen-Screenshot-Only`**. It is a debug build for capturing the real app interface:
+
+1. Open [Android CI](https://github.com/MrCheeku/PassGen/actions/workflows/android-ci.yml) and select the latest successful run for `main`.
+2. Download the `PassGen-Screenshot-Only` artifact from that run.
+3. Install that debug APK on an Android device or emulator.
+4. Add fictional sample credentials only, then capture at least four clean portrait screenshots of the Dashboard, Generator, Vault and Settings screens.
+
+The screenshot-only debug variant has Android's screenshot-blocking flag disabled so normal screen capture works. **Do not submit this debug APK to Uptodown.** It is only for capturing genuine images from the running app. The production release variant has screenshot blocking enabled.
+
+## 4. Build and verify the production APK
+
+Before building, create your permanent upload keystore and configure all three GitHub Actions repository secrets in section 2. Never send the keystore or its passwords in chat, issues, commits or repository files.
 
 1. Open **Actions → Build signed Android APK**.
-2. Select **Run workflow** on the approved branch.
+2. Select **Run workflow** on the approved `main` branch.
 3. Download the `PassGen-Android-APK` artifact.
-4. Confirm that the file is named `PassGen.apk` and install-test it on a physical Android device before submitting it to a store.
+4. Confirm the file is named `PassGen.apk`, its application ID is `com.mrcheeku.passgen`, and its version is `1.0.1`.
+5. Install this production APK on a physical Android device or emulator and test first launch, password generation, saving/editing/deleting a fictional credential, Master PIN setup/lock/unlock, backup export/import and theme switching.
 
-The workflow verifies the APK signature, ZIP alignment, and application ID. It also checks that the built version matches the intended release tag. A `v*` tag publishes the signed APK as a GitHub Release asset. A manual workflow run creates an artifact only. The current app supports Android 7.0 (API 24) and newer.
+**Only the production-signed `PassGen-Android-APK` artifact is eligible for store upload.** The workflow verifies the APK signature, ZIP alignment and application ID. A `v*` tag also publishes the signed APK as a GitHub Release asset; a manual workflow run creates an artifact only. Create the tag `v1.0.1` only after the manual build has passed and the APK has been installed and tested. The existing `v1.0.0` tag is obsolete and must not be reused.
 
 For a future app update, increase `versionCode` and `versionName` in `app/build.gradle.kts`, then create a new, unique version tag.
 
@@ -84,7 +96,7 @@ The repository does not contain an approved store screenshot gallery. Capture at
 
 Keep each screenshot clean and legible, with no notification shade, personal account details, real passwords, debugging overlays or test banners. Do not use mockups or promotional artwork in place of screenshots from the running app.
 
-## 5. Important package migration note
+## 6. Important package migration note
 
 The application ID changed from the old AI Studio package to `com.mrcheeku.passgen`. Android treats this as a different app, so an existing installation under the old package cannot be updated in place. Before removing the old app, export its encrypted vault backup. Install the new PassGen build and import that backup. Reconfigure the Master PIN in the new installation; the PIN itself is not included in the exported vault backup.
 
