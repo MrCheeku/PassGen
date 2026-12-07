@@ -55,6 +55,7 @@ jobs:
           fi
           printf "%s" "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/passgen-upload-key.jks"
           test -s "$RUNNER_TEMP/passgen-upload-key.jks"
+          keytool -list -keystore "$RUNNER_TEMP/passgen-upload-key.jks" -storepass "$STORE_PASSWORD" -alias upload >/dev/null
 
       - name: Build and verify signed release APK
         env:
@@ -74,6 +75,16 @@ jobs:
             echo "::error::The APK does not contain the expected com.mrcheeku.passgen application ID."
             exit 1
           fi
+          version_name="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<< "$badging")"
+          if [[ -z "$version_name" ]]; then
+            echo "::error::Unable to read the APK version name."
+            exit 1
+          fi
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v${version_name}" ]]; then
+            echo "::error::Release tag $GITHUB_REF_NAME does not match APK version v${version_name}."
+            exit 1
+          fi
+          echo "Verified PassGen v${version_name} / com.mrcheeku.passgen"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -89,3 +100,7 @@ jobs:
         with:
           files: dist/PassGen.apk
           generate_release_notes: true
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/passgen-upload-key.jks"
