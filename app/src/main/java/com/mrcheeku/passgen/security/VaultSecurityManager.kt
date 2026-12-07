@@ -34,12 +34,22 @@ class VaultSecurityManager(context: Context) {
         private const val PREF_LOCK_ENABLED = "pref_lock_enabled"
         private const val PREF_PIN_HASH = "pref_pin_hash"
         private const val PREF_PIN_SALT = "pref_pin_salt"
+        private const val PREF_PIN_ITERATIONS = "pref_pin_iterations"
+        private const val PREF_PIN_FAILED_ATTEMPTS = "pref_pin_failed_attempts"
+        private const val PREF_PIN_LOCKOUT_UNTIL = "pref_pin_lockout_until"
         private const val PREF_THEME = "pref_app_theme" // "system", "dark", "light"
 
         private const val GCM_IV_LENGTH = 12
         private const val GCM_TAG_LENGTH = 128
-        private const val PBKDF2_ITERATIONS = 10000
+        private const val LEGACY_PIN_PBKDF2_ITERATIONS = 10_000
+        private const val PIN_PBKDF2_ITERATIONS = 120_000
+        private const val LEGACY_BACKUP_PBKDF2_ITERATIONS = 10_000
+        private const val BACKUP_PBKDF2_ITERATIONS = 120_000
         private const val PBKDF2_KEY_LENGTH = 256
+        private const val MAX_PIN_ATTEMPTS = 5
+        private const val PIN_LOCKOUT_DURATION_MILLIS = 30_000L
+        private const val MIN_ACCEPTED_PBKDF2_ITERATIONS = 10_000
+        private const val MAX_ACCEPTED_PBKDF2_ITERATIONS = 1_000_000
     }
 
     init {
@@ -249,26 +259,83 @@ class VaultSecurityManager(context: Context) {
         if (pin.length < 4) return false
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
-        val hash = hashPin(pin, salt)
+        val hash = hashPin(pin, salt, PIN_PBKDF2_ITERATIONS)
 
         prefs.edit()
             .putBoolean(PREF_LOCK_ENABLED, true)
             .putString(PREF_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
             .putString(PREF_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+            .putInt(PREF_PIN_ITERATIONS, PIN_PBKDF2_ITERATIONS)
+            .putInt(PREF_PIN_FAILED_ATTEMPTS, 0)
+            .remove(PREF_PIN_LOCKOUT_UNTIL)
             .apply()
         return true
     }
 
-    fun verifyMasterLock(pin: String): Boolean {
+    fun getMasterLockRetryDelayMillis(nowMillis: Long = System.currentTimeMillis()): Long {
+        val lockoutUntil = prefs.getLong(PREF_PIN_LOCKOUT_UNTIL, 0L)
+        val remaining = (lockoutUntil - nowMillis).coerceAtLeast(0L)
+        if (lockoutUntil != 0L && remaining == 0L) {
+            prefs.edit()
+                .remove(PREF_PIN_LOCKOUT_UNTIL)
+                .putInt(PREF_PIN_FAILED_ATTEMPTS, 0)
+                .apply()
+        }
+        return remaining
+    }
+
+    fun verifyMasterLock(
+        pin: String,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Boolean {
         if (!isMasterLockEnabled()) return true
+        if (getMasterLockRetryDelayMillis(nowMillis) > 0L) return false
+
         val saltB64 = prefs.getString(PREF_PIN_SALT, null) ?: return false
         val hashB64 = prefs.getString(PREF_PIN_HASH, null) ?: return false
+        val storedIterations = prefs.getInt(PREF_PIN_ITERATIONS, LEGACY_PIN_PBKDF2_ITERATIONS)
+        if (storedIterations !in MIN_ACCEPTED_PBKDF2_ITERATIONS..MAX_ACCEPTED_PBKDF2_ITERATIONS) {
+            return false
+        }
 
-        val salt = Base64.decode(saltB64, Base64.NO_WRAP)
-        val expectedHash = Base64.decode(hashB64, Base64.NO_WRAP)
-        val computedHash = hashPin(pin, salt)
+        val matches = try {
+            val salt = Base64.decode(saltB64, Base64.NO_WRAP)
+            val expectedHash = Base64.decode(hashB64, Base64.NO_WRAP)
+            MessageDigest.isEqual(expectedHash, hashPin(pin, salt, storedIterations))
+        } catch (_: Exception) {
+            false
+        }
 
-        return MessageDigest.isEqual(expectedHash, computedHash)
+        if (!matches) {
+            val failedAttempts = prefs.getInt(PREF_PIN_FAILED_ATTEMPTS, 0) + 1
+            if (failedAttempts >= MAX_PIN_ATTEMPTS) {
+                prefs.edit()
+                    .putInt(PREF_PIN_FAILED_ATTEMPTS, 0)
+                    .putLong(PREF_PIN_LOCKOUT_UNTIL, nowMillis + PIN_LOCKOUT_DURATION_MILLIS)
+                    .apply()
+            } else {
+                prefs.edit().putInt(PREF_PIN_FAILED_ATTEMPTS, failedAttempts).apply()
+            }
+            return false
+        }
+
+        prefs.edit()
+            .putInt(PREF_PIN_FAILED_ATTEMPTS, 0)
+            .remove(PREF_PIN_LOCKOUT_UNTIL)
+            .apply()
+
+        // Upgrade old installations after a successful unlock; the existing PIN stays valid.
+        if (storedIterations < PIN_PBKDF2_ITERATIONS) {
+            val upgradedSalt = ByteArray(16)
+            secureRandom.nextBytes(upgradedSalt)
+            val upgradedHash = hashPin(pin, upgradedSalt, PIN_PBKDF2_ITERATIONS)
+            prefs.edit()
+                .putString(PREF_PIN_SALT, Base64.encodeToString(upgradedSalt, Base64.NO_WRAP))
+                .putString(PREF_PIN_HASH, Base64.encodeToString(upgradedHash, Base64.NO_WRAP))
+                .putInt(PREF_PIN_ITERATIONS, PIN_PBKDF2_ITERATIONS)
+                .apply()
+        }
+        return true
     }
 
     fun changeMasterLock(oldPin: String, newPin: String): Boolean {
@@ -282,14 +349,34 @@ class VaultSecurityManager(context: Context) {
             .putBoolean(PREF_LOCK_ENABLED, false)
             .remove(PREF_PIN_HASH)
             .remove(PREF_PIN_SALT)
+            .remove(PREF_PIN_ITERATIONS)
+            .remove(PREF_PIN_LOCKOUT_UNTIL)
+            .putInt(PREF_PIN_FAILED_ATTEMPTS, 0)
             .apply()
         return true
     }
 
-    private fun hashPin(pin: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(pin.toCharArray(), salt, PBKDF2_ITERATIONS, PBKDF2_KEY_LENGTH)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        return factory.generateSecret(spec).encoded
+    private fun hashPin(pin: String, salt: ByteArray, iterations: Int): ByteArray {
+        val spec = PBEKeySpec(pin.toCharArray(), salt, iterations, PBKDF2_KEY_LENGTH)
+        return try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
+    }
+
+    private fun deriveBackupKey(password: String, salt: ByteArray, iterations: Int): SecretKey {
+        val spec = PBEKeySpec(password.toCharArray(), salt, iterations, PBKDF2_KEY_LENGTH)
+        return try {
+            SecretKeySpec(
+                SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                    .generateSecret(spec).encoded,
+                "AES"
+            )
+        } finally {
+            spec.clearPassword()
+        }
     }
 
     // --- Theme Settings ---
@@ -309,9 +396,7 @@ class VaultSecurityManager(context: Context) {
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
 
-        val spec = PBEKeySpec(exportPassword.toCharArray(), salt, PBKDF2_ITERATIONS, PBKDF2_KEY_LENGTH)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val secretKey = SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+        val secretKey = deriveBackupKey(exportPassword, salt, BACKUP_PBKDF2_ITERATIONS)
 
         val iv = ByteArray(GCM_IV_LENGTH)
         secureRandom.nextBytes(iv)
@@ -328,7 +413,8 @@ class VaultSecurityManager(context: Context) {
         return """
             {
               "app": "PassGen",
-              "format": "encrypted_vault_v1",
+              "format": "encrypted_vault_v2",
+              "iterations": $BACKUP_PBKDF2_ITERATIONS,
               "salt": "$saltB64",
               "iv": "$ivB64",
               "ciphertext": "$cipherB64"
@@ -349,10 +435,13 @@ class VaultSecurityManager(context: Context) {
         val salt = Base64.decode(saltMatch, Base64.NO_WRAP)
         val iv = Base64.decode(ivMatch, Base64.NO_WRAP)
         val cipherBytes = Base64.decode(cipherMatch, Base64.NO_WRAP)
-
-        val spec = PBEKeySpec(exportPassword.toCharArray(), salt, PBKDF2_ITERATIONS, PBKDF2_KEY_LENGTH)
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val secretKey = SecretKeySpec(factory.generateSecret(spec).encoded, "AES")
+        val iterations = Regex("\"iterations\"\\s*:\\s*(\\d+)")
+            .find(payloadJson)?.groupValues?.get(1)?.toIntOrNull()
+            ?: LEGACY_BACKUP_PBKDF2_ITERATIONS
+        require(iterations in MIN_ACCEPTED_PBKDF2_ITERATIONS..MAX_ACCEPTED_PBKDF2_ITERATIONS) {
+            "Unsupported backup key-derivation settings."
+        }
+        val secretKey = deriveBackupKey(exportPassword, salt, iterations)
 
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(GCM_TAG_LENGTH, iv))
