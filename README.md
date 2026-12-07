@@ -216,7 +216,7 @@ The app also blocks Android screenshots and recent-app previews while open. Olde
 
 Download the latest APK from [GitHub Releases](https://github.com/MrCheeku/PassGen/releases). On your Android phone, open the downloaded `PassGen.apk` file and follow Android's installation prompts. You may need to allow your browser or file manager to install apps from that source.
 
-> **Build note:** APKs are generated automatically by GitHub Actions from the repository source. The downloadable build is debug-signed for direct testing and installation; it is not a Play Store production-signed release.
+> **Release signing:** production APKs are built as release variants and signed with the developer-controlled upload keystore. GitHub Actions requires the `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets. See [the signed release guide](docs/UPTODOWN_RELEASE.md) before building or publishing.
 
 ---
 
