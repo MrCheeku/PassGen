@@ -121,6 +121,9 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
         return success
     }
 
+    fun getMasterLockRetryDelayMillis(): Long =
+        securityManager.getMasterLockRetryDelayMillis()
+
     fun lockVault() {
         if (securityManager.isMasterLockEnabled()) {
             _uiState.update { it.copy(isVaultUnlocked = false) }
