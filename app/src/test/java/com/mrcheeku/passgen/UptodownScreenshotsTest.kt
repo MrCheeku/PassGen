@@ -19,13 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.RobolectricDeviceQualifiers
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mrcheeku.passgen.data.VaultItem
 import com.mrcheeku.passgen.security.PasswordGenerator
 import com.mrcheeku.passgen.security.PasswordHealthAnalyzer
-import com.mrcheeku.passgen.ui.SortOption
-import com.mrcheeku.passgen.ui.VaultFilter
 import com.mrcheeku.passgen.ui.VaultUiState
 import com.mrcheeku.passgen.ui.screens.DashboardScreen
 import com.mrcheeku.passgen.ui.screens.GeneratorScreen
@@ -181,7 +180,7 @@ class UptodownScreenshotsTest {
                         NavigationBar(
                             containerColor = MaterialTheme.colorScheme.background,
                             contentColor = MaterialTheme.colorScheme.onBackground,
-                            tonalElevation = androidx.compose.ui.unit.dp(0f)
+                            tonalElevation = 0.dp
                         ) {
                             ScreenshotTab.entries.forEach { tab ->
                                 val selected = tab == selectedTab
