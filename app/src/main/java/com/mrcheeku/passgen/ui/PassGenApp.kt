@@ -85,7 +85,8 @@ fun PassGenApp(
             )
         } else if (state.isMasterLockEnabled && !state.isVaultUnlocked) {
             MasterLockScreen(
-                onUnlockAttempt = { pin -> viewModel.unlockVault(pin) }
+                onUnlockAttempt = { pin -> viewModel.unlockVault(pin) },
+                onLockoutRemainingMillis = { viewModel.getMasterLockRetryDelayMillis() }
             )
         } else {
             Scaffold(
