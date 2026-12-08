@@ -14,7 +14,7 @@ android {
   compileSdk { version = release(37) }
 
   defaultConfig {
-    applicationId = "com.mrcheeku.passgen"
+    applicationId = "com.aistudio.passgen.kvpqm"
     minSdk = 24
     targetSdk = 36
     versionCode = 2
