@@ -98,7 +98,7 @@ jobs:
 
       - name: Create temporary CI-only signing key
         run: |
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/passgen-ci-upload-key.jks" -storetype JKS -storepass "ci-store-password" -keypass "ci-key-password" -keyalg RSA -keysize 2048 -validity 2 -alias upload -dname "CN=PassGen CI"
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/passgen-ci-upload-key.jks" -storetype JKS -storepass "ci-store-password" -keypass "ci-key-password" -keyalg RSA -keysize 2048 -validity 3650 -alias upload -dname "CN=PassGen CI"
 
       - name: Build and verify release variant with temporary key
         env:
@@ -135,6 +135,24 @@ jobs:
             sleep 8
             adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
             echo "PassGen release APK installed and remained running after launch."
+
+      - name: Install and launch release APK on Android 13 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub Linux runners do not expose KVM; explicitly allow QEMU TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
+        with:
+          api-level: 33
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            adb logcat -c
+            adb install "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+            adb shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1
+            sleep 10
+            adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running on Android 13 after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
+            echo "PassGen release APK installed and remained running on Android 13."
 
       - name: Upload fresh-install release APK
         uses: actions/upload-artifact@v4
