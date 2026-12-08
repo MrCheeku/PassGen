@@ -112,8 +112,8 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -p 4 app/build/outputs/apk/release/app-release.apk
           badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk | head -n 1)"
           echo "$badging"
-          if [[ "$badging" != *"name='com.mrcheeku.passgen'"* ]]; then
-            echo "::error::Release APK package ID does not match com.mrcheeku.passgen."
+          if [[ "$badging" != *"name='com.aistudio.passgen.kvpqm'"* ]]; then
+            echo "::error::Release APK package ID does not match com.aistudio.passgen.kvpqm."
             exit 1
           fi
           rm -f "$RUNNER_TEMP/passgen-ci-upload-key.jks"
