@@ -117,3 +117,31 @@ jobs:
             exit 1
           fi
           rm -f "$RUNNER_TEMP/passgen-ci-upload-key.jks"
+
+      - name: Install and launch release APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            apk="app/build/outputs/apk/release/app-release.apk"
+            adb logcat -c
+            adb install "$apk"
+            adb shell monkey -p com.aistudio.passgen.kvpqm -c android.intent.category.LAUNCHER 1
+            sleep 8
+            if ! adb shell pidof com.aistudio.passgen.kvpqm >/dev/null 2>&1; then
+              echo "::error::PassGen did not remain running after launch."
+              adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E
+              exit 1
+            fi
+            echo "PassGen release APK installed and remained running after launch."
+
+      - name: Upload fresh-install release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PassGen-Release-Fresh-Install-Only
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
