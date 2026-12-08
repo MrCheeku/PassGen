@@ -55,10 +55,6 @@ class VaultSecurityManager(context: Context) {
         private const val MAX_BACKUP_PASSWORD_LENGTH = 1_024
     }
 
-    init {
-        ensureAtRestKey()
-    }
-
     private fun ensureAtRestKey() {
         try {
             val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
@@ -108,6 +104,10 @@ class VaultSecurityManager(context: Context) {
     }
 
     private fun getSecretKey(): SecretKey {
+        // Initialize the Android Keystore only when encryption is first needed.
+        // Keystore availability must not prevent the app's UI from launching.
+        ensureAtRestKey()
+
         // New writes use Android Keystore whenever it is available.
         try {
             val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
