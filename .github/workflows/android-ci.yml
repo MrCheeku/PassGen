@@ -112,8 +112,8 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -p 4 app/build/outputs/apk/release/app-release.apk
           badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging app/build/outputs/apk/release/app-release.apk | head -n 1)"
           echo "$badging"
-          if [[ "$badging" != *"name='com.aistudio.passgen.kvpqm'"* ]]; then
-            echo "::error::Release APK package ID does not match com.aistudio.passgen.kvpqm."
+          if [[ "$badging" != *"name='com.mrcheeku.passgen'"* ]]; then
+            echo "::error::Release APK package ID does not match com.mrcheeku.passgen."
             exit 1
           fi
           rm -f "$RUNNER_TEMP/passgen-ci-upload-key.jks"
@@ -129,16 +129,11 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            apk="app/build/outputs/apk/release/app-release.apk"
             adb logcat -c
-            adb install "$apk"
-            adb shell monkey -p com.aistudio.passgen.kvpqm -c android.intent.category.LAUNCHER 1
+            adb install "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+            adb shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1
             sleep 8
-            if ! adb shell pidof com.aistudio.passgen.kvpqm >/dev/null 2>&1; then
-              echo "::error::PassGen did not remain running after launch."
-              adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E
-              exit 1
-            fi
+            adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
             echo "PassGen release APK installed and remained running after launch."
 
       - name: Upload fresh-install release APK
