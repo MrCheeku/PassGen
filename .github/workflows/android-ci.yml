@@ -136,6 +136,28 @@ jobs:
             adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
             echo "PassGen release APK installed and remained running after launch."
 
+      - name: Upload internal release candidate for Android 13 smoke test
+        uses: actions/upload-artifact@v4
+        with:
+          name: passgen-release-candidate-internal
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  android-13-smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Download internal release candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: passgen-release-candidate-internal
+          path: candidate
+
       - name: Install and launch release APK on Android 13 emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -144,11 +166,16 @@ jobs:
         with:
           api-level: 33
           arch: x86_64
+          emulator-boot-timeout: 1800
+          cores: 4
+          ram-size: 4096M
           disable-animations: true
           script: |
             set -euo pipefail
+            apk="$GITHUB_WORKSPACE/candidate/app-release.apk"
+            test -s "$apk"
             adb logcat -c
-            adb install "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+            adb install "$apk"
             adb shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1
             sleep 10
             adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running on Android 13 after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
@@ -158,6 +185,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PassGen-Release-Fresh-Install-Only
-          path: app/build/outputs/apk/release/app-release.apk
+          path: candidate/app-release.apk
           if-no-files-found: error
           retention-days: 30
