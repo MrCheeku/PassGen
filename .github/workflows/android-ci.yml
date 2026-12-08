@@ -120,6 +120,9 @@ jobs:
 
       - name: Install and launch release APK on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # GitHub Linux runners do not expose KVM; explicitly allow QEMU TCG.
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 36
           arch: x86_64
