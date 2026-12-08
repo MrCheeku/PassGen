@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -126,11 +126,25 @@ jobs:
         with:
           api-level: 36
           arch: x86_64
+          emulator-boot-timeout: 1800
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
           disable-animations: true
           script: |
             set -euo pipefail
+            apk="$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+            test -s "$apk"
+            adb wait-for-device
+            sleep 10
             adb logcat -c
-            adb install "$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+            if ! adb install --no-streaming "$apk"; then
+              echo "First ADB install attempt failed; reconnecting and retrying once."
+              adb reconnect device || true
+              adb wait-for-device
+              sleep 5
+              adb install --no-streaming "$apk" || { adb logcat -d -s AndroidRuntime:E PackageManager:E ActivityTaskManager:E; exit 1; }
+            fi
             adb shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1
             sleep 8
             adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
@@ -169,13 +183,22 @@ jobs:
           emulator-boot-timeout: 1800
           cores: 4
           ram-size: 4096M
+          heap-size: 512M
           disable-animations: true
           script: |
             set -euo pipefail
             apk="$GITHUB_WORKSPACE/candidate/app-release.apk"
             test -s "$apk"
+            adb wait-for-device
+            sleep 10
             adb logcat -c
-            adb install "$apk"
+            if ! adb install --no-streaming "$apk"; then
+              echo "First Android 13 ADB install attempt failed; reconnecting and retrying once."
+              adb reconnect device || true
+              adb wait-for-device
+              sleep 5
+              adb install --no-streaming "$apk" || { adb logcat -d -s AndroidRuntime:E PackageManager:E ActivityTaskManager:E; exit 1; }
+            fi
             adb shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1
             sleep 10
             adb shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running on Android 13 after launch."; adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
