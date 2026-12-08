@@ -55,7 +55,17 @@ class VaultSecurityManager(context: Context) {
         private const val MAX_BACKUP_PASSWORD_LENGTH = 1_024
     }
 
+    // Avoid repeated key creation attempts; startup remains Keystore-independent on devices.
+    private var atRestKeyInitializationAttempted = false
+
+    init {
+        // Robolectric has no Android Keystore, so preserve its test-only fallback setup.
+        if (isRobolectricRuntime()) ensureAtRestKey()
+    }
+
     private fun ensureAtRestKey() {
+        if (atRestKeyInitializationAttempted) return
+        atRestKeyInitializationAttempted = true
         try {
             val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER)
             keyStore.load(null)
