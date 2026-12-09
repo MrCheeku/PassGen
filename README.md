@@ -224,7 +224,7 @@ The repository's historical `v1.0.0` APK predates the package migration and uses
 ### Requirements
 
 - Android Studio with a recent Android/Gradle toolchain
-- JDK 11+
+- JDK 17 (the Android CI and current Gradle/Android Gradle Plugin toolchain use Java 17)
 - Android SDK matching the project's configured compile/target SDK
 
 ### Clone with HTTPS
@@ -232,7 +232,7 @@ The repository's historical `v1.0.0` APK predates the package migration and uses
 ```bash
 git clone https://github.com/MrCheeku/PassGen.git
 cd PassGen
-gradle assembleDebug
+gradle :app:assembleDebug
 ```
 
 ### Clone with SSH
@@ -245,9 +245,9 @@ cd PassGen
 gradle assembleDebug
 ```
 
-> The repository currently uses Gradle project configuration but does not include a checked-in `gradlew` wrapper script. Opening the project in Android Studio is the easiest setup path.
+> The repository does not include the Gradle wrapper scripts or wrapper JAR. Install Gradle 9.3.1 (the version used by CI) or import the project in Android Studio and use its configured Gradle distribution. CI uses JDK 17. The app's Java source/target compatibility remains Java 11.
 
-The Android module is configured for `compileSdk` 37, `targetSdk` 36, and `minSdk` 24, with Java source/target compatibility set to Java 11.
+The Android module is configured for `compileSdk` 37, `targetSdk` 36, and `minSdk` 24.
 
 ---
 
@@ -256,7 +256,8 @@ The Android module is configured for `compileSdk` 37, `targetSdk` 36, and `minSd
 The Android module includes JVM tests, Android instrumentation tests, Compose UI test dependencies, Robolectric, and Roborazzi testing support.
 
 ```bash
-gradle test
+gradle :app:testDebugUnitTest :app:lintDebug
+gradle :app:connectedDebugAndroidTest
 ```
 
 ---

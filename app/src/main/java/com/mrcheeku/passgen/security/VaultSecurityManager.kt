@@ -180,9 +180,13 @@ class VaultSecurityManager(context: Context) {
         if (plainText.isEmpty()) return ""
         try {
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            val iv = ByteArray(GCM_IV_LENGTH)
-            secureRandom.nextBytes(iv)
-            cipher.init(Cipher.ENCRYPT_MODE, getSecretKey(), GCMParameterSpec(GCM_TAG_LENGTH, iv))
+            // Android Keystore keys require randomized encryption by default.
+            // Let the provider generate the GCM IV; supplying a caller-created IV
+            // causes InvalidAlgorithmParameterException on supported Android devices.
+            cipher.init(Cipher.ENCRYPT_MODE, getSecretKey())
+            val iv = cipher.iv
+                ?: throw IllegalStateException("Android Keystore did not provide an encryption IV.")
+            check(iv.size == GCM_IV_LENGTH) { "Android Keystore returned an invalid encryption IV." }
 
             val cipherText = cipher.doFinal(plainText.toByteArray(Charsets.UTF_8))
             val combined = ByteArray(iv.size + cipherText.size)

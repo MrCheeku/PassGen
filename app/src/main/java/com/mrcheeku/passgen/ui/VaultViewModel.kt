@@ -73,8 +73,11 @@ data class VaultUiState(
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private val securityManager = VaultSecurityManager(application)
-    private val database = AppDatabase.getInstance(application)
-    private val repository = VaultRepository(database.vaultDao(), securityManager)
+    // Open Room on first use inside a guarded coroutine, not during ViewModel construction.
+    // A storage/open failure should be surfaced in the UI rather than crashing composition.
+    private val repository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        VaultRepository(AppDatabase.getInstance(application).vaultDao(), securityManager)
+    }
     private val clipboardManager =
         application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
@@ -94,17 +97,27 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Collect vault items from repository reactively
         viewModelScope.launch {
-            repository.allVaultItems.collect { items ->
-                if (securityManager.isMasterLockEnabled() && !_uiState.value.isVaultUnlocked) {
-                    _uiState.update { current ->
-                        current.copy(
-                            items = emptyList(),
-                            filteredItems = emptyList(),
-                            healthReport = PasswordHealthAnalyzer.analyze(emptyList())
-                        )
+            try {
+                repository.allVaultItems.collect { items ->
+                    if (securityManager.isMasterLockEnabled() && !_uiState.value.isVaultUnlocked) {
+                        _uiState.update { current ->
+                            current.copy(
+                                items = emptyList(),
+                                filteredItems = emptyList(),
+                                healthReport = PasswordHealthAnalyzer.analyze(emptyList())
+                            )
+                        }
+                    } else {
+                        updateVaultItems(items)
                     }
-                } else {
-                    updateVaultItems(items)
+                }
+            } catch (_: Exception) {
+                // A damaged row, unavailable key, or database-open failure must not crash the app.
+                // Do not skip, reset, or rewrite unreadable credential data.
+                _uiState.update {
+                    it.copy(
+                        statusMessage = "Unable to read your vault securely. Your saved data has not been changed."
+                    )
                 }
             }
         }
@@ -113,7 +126,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     // --- Master Lock Authentication ---
 
     fun unlockVault(pin: String): Boolean {
-        val success = securityManager.verifyMasterLock(pin)
+        val success = try {
+            securityManager.verifyMasterLock(pin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Vault authentication is temporarily unavailable.") }
+            return false
+        }
         if (success) {
             _uiState.update { it.copy(isVaultUnlocked = true) }
             viewModelScope.launch {
@@ -147,8 +165,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshVaultItems() {
-        val items = repository.allVaultItems.first()
-        updateVaultItems(items)
+        try {
+            val items = repository.allVaultItems.first()
+            updateVaultItems(items)
+        } catch (_: Exception) {
+            _uiState.update {
+                it.copy(
+                    statusMessage = "Unable to read your vault securely. Your saved data has not been changed."
+                )
+            }
+        }
     }
 
     private fun updateVaultItems(items: List<VaultItem>) {
@@ -173,7 +199,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun enableMasterLock(pin: String): Boolean {
-        val success = securityManager.setupMasterLock(pin)
+        val success = try {
+            securityManager.setupMasterLock(pin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Could not enable Master PIN protection.") }
+            return false
+        }
         if (success) {
             _uiState.update {
                 it.copy(
@@ -188,7 +219,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun changeMasterLock(oldPin: String, newPin: String): Boolean {
-        val success = securityManager.changeMasterLock(oldPin, newPin)
+        val success = try {
+            securityManager.changeMasterLock(oldPin, newPin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Could not change Master PIN protection.") }
+            return false
+        }
         if (success) {
             _uiState.update {
                 it.copy(
@@ -201,7 +237,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disableMasterLock(pin: String): Boolean {
-        val success = securityManager.disableMasterLock(pin)
+        val success = try {
+            securityManager.disableMasterLock(pin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Could not disable Master PIN protection.") }
+            return false
+        }
         if (success) {
             _uiState.update {
                 it.copy(
@@ -391,19 +432,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteItem(item: VaultItem) {
         viewModelScope.launch {
-            repository.deleteItem(item)
-            _uiState.update { it.copy(statusMessage = "\"${item.title}\" deleted") }
+            try {
+                repository.deleteItem(item)
+                _uiState.update { it.copy(statusMessage = "\"${item.title}\" deleted") }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(statusMessage = "Could not delete this credential. Your vault was not changed.")
+                }
+            }
         }
     }
 
     fun clearAllVaultData() {
         viewModelScope.launch {
-            repository.clearAll()
-            _uiState.update {
-                it.copy(
-                    showClearAllDialog = false,
-                    statusMessage = "All vault data permanently cleared"
-                )
+            try {
+                repository.clearAll()
+                _uiState.update {
+                    it.copy(
+                        showClearAllDialog = false,
+                        statusMessage = "All vault data permanently cleared"
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(statusMessage = "Could not clear the vault. Your saved data has not been changed.")
+                }
             }
         }
     }
@@ -419,7 +472,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
             }
         }
-        clipboardManager.setPrimaryClip(clip)
+        try {
+            clipboardManager.setPrimaryClip(clip)
+        } catch (_: Exception) {
+            _uiState.update {
+                it.copy(statusMessage = "Clipboard is unavailable. Your password was not copied.")
+            }
+            return
+        }
 
         val message = if (isPassword) {
             "Password copied! Clipboard will auto-clear in 30s."
