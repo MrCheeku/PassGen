@@ -126,7 +126,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     // --- Master Lock Authentication ---
 
     fun unlockVault(pin: String): Boolean {
-        val success = securityManager.verifyMasterLock(pin)
+        val success = try {
+            securityManager.verifyMasterLock(pin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Vault authentication is temporarily unavailable.") }
+            return false
+        }
         if (success) {
             _uiState.update { it.copy(isVaultUnlocked = true) }
             viewModelScope.launch {
@@ -194,7 +199,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun enableMasterLock(pin: String): Boolean {
-        val success = securityManager.setupMasterLock(pin)
+        val success = try {
+            securityManager.setupMasterLock(pin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Could not enable Master PIN protection.") }
+            return false
+        }
         if (success) {
             _uiState.update {
                 it.copy(
@@ -209,7 +219,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun changeMasterLock(oldPin: String, newPin: String): Boolean {
-        val success = securityManager.changeMasterLock(oldPin, newPin)
+        val success = try {
+            securityManager.changeMasterLock(oldPin, newPin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Could not change Master PIN protection.") }
+            return false
+        }
         if (success) {
             _uiState.update {
                 it.copy(
@@ -222,7 +237,12 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun disableMasterLock(pin: String): Boolean {
-        val success = securityManager.disableMasterLock(pin)
+        val success = try {
+            securityManager.disableMasterLock(pin)
+        } catch (_: Exception) {
+            _uiState.update { it.copy(statusMessage = "Could not disable Master PIN protection.") }
+            return false
+        }
         if (success) {
             _uiState.update {
                 it.copy(
