@@ -79,120 +79,123 @@ PassGen's UI is built from focused Jetpack Compose screens and reusable componen
 
 ## 🧭 Project Structure
 
-> 🎨 **Interactive Mermaid architecture:** every major layer has its own color, arrows show how the folders connect, and the compact top-to-bottom layout is designed for smaller screens.
+The diagram below uses standard Mermaid flowchart syntax supported by GitHub. It intentionally avoids custom Mermaid styling and special node syntax to keep the diagram compatible with GitHub's Markdown renderer.
 
 ```mermaid
 flowchart TB
-    A[🔐 PassGen] --> B[📱 app/]
-    B --> C[🧩 src/main/]
-    C --> D[☕ java/com/mrcheeku/passgen/]
+    repo["PassGen repository"]
+    repo --> app["app/"]
+    app --> main["src/main/"]
+    main --> manifest["AndroidManifest.xml"]
+    main --> source["java/com/mrcheeku/passgen/"]
 
-    D --> E[🗄️ data/]
-    E --> E1[AppDatabase.kt]
-    E --> E2[VaultDao.kt]
-    E --> E3[VaultEntity.kt]
-    E --> E4[VaultItem.kt]
-    E --> E5[VaultRepository.kt]
+    source --> activity["MainActivity.kt"]
+    source --> data["data/"]
+    data --> database["AppDatabase.kt"]
+    data --> dao["VaultDao.kt"]
+    data --> entity["VaultEntity.kt"]
+    data --> model["VaultItem.kt"]
+    data --> repository["VaultRepository.kt"]
 
-    D --> F[🛡️ security/]
-    F --> F1[PasswordGenerator.kt]
-    F --> F2[PasswordHealthAnalyzer.kt]
-    F --> F3[PasswordStrength.kt]
-    F --> F4[VaultSecurityManager.kt]
+    source --> security["security/"]
+    security --> generator["PasswordGenerator.kt"]
+    security --> health["PasswordHealthAnalyzer.kt"]
+    security --> strength["PasswordStrength.kt"]
+    security --> manager["VaultSecurityManager.kt"]
 
-    D --> G[🎨 ui/]
-    G --> G1[PassGenApp.kt]
-    G --> G2[VaultViewModel.kt]
-    G --> G3[components/]
-    G --> G4[screens/]
+    source --> ui["ui/"]
+    ui --> appUi["PassGenApp.kt"]
+    ui --> viewModel["VaultViewModel.kt"]
+    ui --> components["components/"]
+    ui --> screens["screens/"]
+    ui --> theme["theme/"]
 
-    C --> H[📄 AndroidManifest.xml]
-    A --> I[🎨 assets/]
-    I --> I1[header.svg]
-    I --> I2[footer.svg]
-    A --> J[⚙️ build.gradle.kts]
-    A --> K[⚙️ gradle.properties]
-    A --> M[⚙️ settings.gradle.kts]
-
-    classDef root fill:#7c3aed,stroke:#c4b5fd,color:#ffffff,stroke-width:3px;
-    classDef app fill:#2563eb,stroke:#93c5fd,color:#ffffff,stroke-width:2px;
-    classDef source fill:#0891b2,stroke:#67e8f9,color:#ffffff,stroke-width:2px;
-    classDef data fill:#059669,stroke:#6ee7b7,color:#ffffff,stroke-width:2px;
-    classDef security fill:#dc2626,stroke:#fca5a5,color:#ffffff,stroke-width:2px;
-    classDef ui fill:#d97706,stroke:#fcd34d,color:#ffffff,stroke-width:2px;
-    classDef assets fill:#db2777,stroke:#f9a8d4,color:#ffffff,stroke-width:2px;
-    classDef config fill:#475569,stroke:#cbd5e1,color:#ffffff,stroke-width:2px;
-
-    class A root;
-    class B app;
-    class C,D source;
-    class E,E1,E2,E3,E4,E5 data;
-    class F,F1,F2,F3,F4 security;
-    class G,G1,G2,G3,G4 ui;
-    class H app;
-    class I,I1,I2 assets;
-    class J,K,M config;
-
-    linkStyle default stroke:#94a3b8,stroke-width:2px;
+    app --> appBuild["app/build.gradle.kts"]
+    repo --> workflows[".github/workflows/"]
+    repo --> assets["assets/"]
+    repo --> docs["docs/"]
+    repo --> gradle["gradle/"]
+    repo --> rootBuild["build.gradle.kts"]
+    repo --> settings["settings.gradle.kts"]
 ```
 
-### 📱 Mobile-friendly note
+### 📂 Project Structure as Text
 
-This is **real Mermaid source — not a picture**. The compact `TB` layout keeps the hierarchy narrow, but GitHub controls Mermaid rendering in each client. If the GitHub Android app displays the Mermaid source instead of the rendered diagram, that is a limitation of that app/version and cannot be forced by README code.
-
-<details>
-<summary>📂 View Project Structure as Text</summary>
+The tree below lists the main application files and the supporting project configuration. Test folders are shown separately so the production source layout stays easy to scan.
 
 ```text
-🔐 PassGen
-│
-├── 📱 app/
-│   └── 🧩 src/main/
-│       ├── ☕ java/com/mrcheeku/passgen/
-│       │   ├── 🗄️ data/
-│       │   │   ├── AppDatabase.kt
-│       │   │   ├── VaultDao.kt
-│       │   │   ├── VaultEntity.kt
-│       │   │   ├── VaultItem.kt
-│       │   │   └── VaultRepository.kt
-│       │   ├── 🛡️ security/
-│       │   │   ├── PasswordGenerator.kt
-│       │   │   ├── PasswordHealthAnalyzer.kt
-│       │   │   ├── PasswordStrength.kt
-│       │   │   └── VaultSecurityManager.kt
-│       │   └── 🎨 ui/
-│       │       ├── PassGenApp.kt
-│       │       ├── VaultViewModel.kt
-│       │       ├── components/
-│       │       └── screens/
-│       └── 📄 AndroidManifest.xml
-│
-├── 🎨 assets/
+PassGen/
+├── .github/
+│   └── workflows/
+│       ├── android-apk.yml
+│       ├── android-ci.yml
+│       └── live-stars.yml
+├── app/
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/mrcheeku/passgen/
+│   │   │   │   ├── MainActivity.kt
+│   │   │   │   ├── data/
+│   │   │   │   │   ├── AppDatabase.kt
+│   │   │   │   │   ├── VaultDao.kt
+│   │   │   │   │   ├── VaultEntity.kt
+│   │   │   │   │   ├── VaultItem.kt
+│   │   │   │   │   └── VaultRepository.kt
+│   │   │   │   ├── security/
+│   │   │   │   │   ├── PasswordGenerator.kt
+│   │   │   │   │   ├── PasswordHealthAnalyzer.kt
+│   │   │   │   │   ├── PasswordStrength.kt
+│   │   │   │   │   └── VaultSecurityManager.kt
+│   │   │   │   └── ui/
+│   │   │   │       ├── PassGenApp.kt
+│   │   │   │       ├── VaultViewModel.kt
+│   │   │   │       ├── components/
+│   │   │   │       ├── screens/
+│   │   │   │       └── theme/
+│   │   │   ├── res/
+│   │   │   └── AndroidManifest.xml
+│   │   ├── test/
+│   │   └── androidTest/
+│   ├── build.gradle.kts
+│   └── proguard-rules.pro
+├── assets/
 │   ├── header.svg
 │   └── footer.svg
-│
-├── ⚙️ build.gradle.kts
-├── ⚙️ gradle.properties
-└── ⚙️ settings.gradle.kts
+├── docs/
+│   ├── UPTODOWN_RELEASE.md
+│   └── privacy-policy/
+│       └── index.md
+├── gradle/
+│   ├── libs.versions.toml
+│   └── wrapper/
+│       └── gradle-wrapper.properties
+├── PRIVACY_POLICY.md
+├── README.md
+├── build.gradle.kts
+├── gradle.properties
+└── settings.gradle.kts
 ```
-
-</details>
 
 ### 🔄 How the pieces connect
 
 ```text
-📱 App Entry
-    │
-    ├── 🎨 UI Layer ────────► Screens + Components
-    │             │
-    │             └──────────► VaultViewModel
-    │                            │
-    ├── 🗄️ Data Layer ──────────┴──► Room Database + Repository
-    │
-    └── 🛡️ Security Layer ─────────► Password Generation + Encryption + Lock
+App entry point
+    |
+    v
+UI screens and reusable components
+    |
+    v
+VaultViewModel
+    |
+    +--------------------+
+    |                    |
+    v                    v
+Data layer           Security layer
+Room + repository    Password generation,
+                     PIN verification and encryption
 ```
 
-The structure is intentionally grouped by responsibility so a new contributor can quickly see where **UI**, **storage**, and **security** logic live.
+The folders are grouped by responsibility: **UI** handles the screens, **data** manages local persistence, and **security** contains password-generation and vault-protection logic. Unit tests and Android instrumentation tests live under `app/src/test/` and `app/src/androidTest/`, respectively.
 
 ---
 
