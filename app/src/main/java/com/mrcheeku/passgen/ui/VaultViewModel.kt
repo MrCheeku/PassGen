@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -74,8 +73,11 @@ data class VaultUiState(
 class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     private val securityManager = VaultSecurityManager(application)
-    private val database = AppDatabase.getInstance(application)
-    private val repository = VaultRepository(database.vaultDao(), securityManager)
+    // Open Room on first use inside a guarded coroutine, not during ViewModel construction.
+    // A storage/open failure should be surfaced in the UI rather than crashing composition.
+    private val repository by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        VaultRepository(AppDatabase.getInstance(application).vaultDao(), securityManager)
+    }
     private val clipboardManager =
         application.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
@@ -95,17 +97,8 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Collect vault items from repository reactively
         viewModelScope.launch {
-            repository.allVaultItems
-                .catch {
-                    // A damaged row or unavailable encryption key must not crash the app.
-                    // Do not skip or rewrite unreadable credential data.
-                    _uiState.update { current ->
-                        current.copy(
-                            statusMessage = "Unable to read your vault securely. Your saved data has not been changed."
-                        )
-                    }
-                }
-                .collect { items ->
+            try {
+                repository.allVaultItems.collect { items ->
                     if (securityManager.isMasterLockEnabled() && !_uiState.value.isVaultUnlocked) {
                         _uiState.update { current ->
                             current.copy(
@@ -118,6 +111,15 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                         updateVaultItems(items)
                     }
                 }
+            } catch (_: Exception) {
+                // A damaged row, unavailable key, or database-open failure must not crash the app.
+                // Do not skip, reset, or rewrite unreadable credential data.
+                _uiState.update {
+                    it.copy(
+                        statusMessage = "Unable to read your vault securely. Your saved data has not been changed."
+                    )
+                }
+            }
         }
     }
 
