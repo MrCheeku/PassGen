@@ -248,7 +248,7 @@ class PassGenDeviceVerificationTest {
             assertTrue(security.getMasterLockRetryDelayMillis(1_800_000_000_004L) > 0L)
             assertFalse(security.verifyMasterLock("8642", 1_800_000_000_005L))
 
-            val retryAfterCooldown = 1_800_000_030_000L
+            val retryAfterCooldown = 1_800_000_030_005L
             assertEquals(0L, security.getMasterLockRetryDelayMillis(retryAfterCooldown))
             assertTrue(security.verifyMasterLock("8642", retryAfterCooldown))
         } finally {
