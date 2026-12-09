@@ -172,4 +172,97 @@ class PassGenDeviceVerificationTest {
             restoredDatabase.close()
         }
     }
+
+    @Test
+    fun roomDatabaseReopensWithSavedEncryptedVaultData() = runBlocking {
+        val databaseName = "passgen_device_persistence_test.db"
+        context.deleteDatabase(databaseName)
+
+        val firstDatabase = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            databaseName
+        ).build()
+        try {
+            val firstRepository = VaultRepository(
+                firstDatabase.vaultDao(),
+                VaultSecurityManager(context)
+            )
+            firstRepository.saveItem(
+                VaultItem(
+                    title = "Persisted Device Entry",
+                    username = "persisted-user",
+                    password = "PersistentRoomSecret!2026",
+                    notes = "must survive closing the database"
+                )
+            )
+        } finally {
+            firstDatabase.close()
+        }
+
+        val reopenedDatabase = Room.databaseBuilder(
+            context,
+            AppDatabase::class.java,
+            databaseName
+        ).build()
+        try {
+            val reopenedRepository = VaultRepository(
+                reopenedDatabase.vaultDao(),
+                VaultSecurityManager(context)
+            )
+            val persisted = reopenedRepository.allVaultItems.first().single()
+            assertEquals("Persisted Device Entry", persisted.title)
+            assertEquals("persisted-user", persisted.username)
+            assertEquals("PersistentRoomSecret!2026", persisted.password)
+            assertEquals("must survive closing the database", persisted.notes)
+        } finally {
+            reopenedDatabase.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun masterPinEnforcesAndExpiresTheFailedAttemptCooldown() {
+        val preferences = context.getSharedPreferences(
+            "passgen_vault_security",
+            Context.MODE_PRIVATE
+        )
+        val keys = listOf(
+            "pref_lock_enabled",
+            "pref_pin_hash",
+            "pref_pin_salt",
+            "pref_pin_iterations",
+            "pref_pin_failed_attempts",
+            "pref_pin_lockout_until"
+        )
+        val previous = keys.associateWith { preferences.all[it] }
+
+        try {
+            keys.forEach { preferences.edit().remove(it).commit() }
+            val security = VaultSecurityManager(context)
+            assertTrue(security.setupMasterLock("8642"))
+
+            repeat(5) {
+                assertFalse(security.verifyMasterLock("0000", 1_800_000_000_000L + it))
+            }
+            assertTrue(security.getMasterLockRetryDelayMillis(1_800_000_000_004L) > 0L)
+            assertFalse(security.verifyMasterLock("8642", 1_800_000_000_005L))
+
+            val retryAfterCooldown = 1_800_000_030_000L
+            assertEquals(0L, security.getMasterLockRetryDelayMillis(retryAfterCooldown))
+            assertTrue(security.verifyMasterLock("8642", retryAfterCooldown))
+        } finally {
+            val editor = preferences.edit()
+            keys.forEach(editor::remove)
+            previous.forEach { (key, value) ->
+                when (value) {
+                    is String -> editor.putString(key, value)
+                    is Boolean -> editor.putBoolean(key, value)
+                    is Int -> editor.putInt(key, value)
+                    is Long -> editor.putLong(key, value)
+                }
+            }
+            assertTrue(editor.commit())
+        }
+    }
 }
