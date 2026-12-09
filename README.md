@@ -211,7 +211,7 @@ Production releases block Android screenshots and recent-app previews while open
 
 ## 📲 Download for Android
 
-The repository's historical `v1.0.0` APK predates the package migration and uses the old application ID. **Do not install or distribute that file as the current PassGen release.** The migrated app is version `1.0.1` (version code `2`), and its production-signed APK will be published after the permanent upload key is configured and the release is verified.
+The repository's historical `v1.0.0` APK predates the package migration and uses the old application ID. **Do not install or distribute that file as the current PassGen release.** The migrated app is version `1.0.2` (version code `3`), and its production-signed APK will be published after the permanent upload key is configured and the release is verified.
 
 > **Release signing:** production APKs are built as release variants and signed with the developer-controlled upload keystore. GitHub Actions requires the `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets. See [the signed release guide](docs/UPTODOWN_RELEASE.md) before building or publishing.
 
