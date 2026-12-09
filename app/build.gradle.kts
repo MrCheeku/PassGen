@@ -42,7 +42,10 @@ android {
     release {
       buildConfigField("boolean", "PASSGEN_BLOCK_SCREENSHOTS", "true")
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // Shrink unused bytecode and resources from the production APK.
+      // Android CI runs unit tests, lint, and an Android emulator install/launch smoke test.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       signingConfig = signingConfigs.getByName("release")
     }

@@ -216,6 +216,14 @@ Production releases block Android screenshots and recent-app previews while open
 
 The repository's historical `v1.0.0` APK predates the package migration and uses the old application ID. **Do not install or distribute that file as the current PassGen release.** The migrated app is version `1.0.2` (version code `3`), and its production-signed APK will be published after the permanent upload key is configured and the release is verified.
 
+The archived [v1.0.0 APK asset](https://github.com/MrCheeku/PassGen/releases/download/v1.0.0/PassGen.apk) is **22,714,529 bytes** and was produced by the historical debug-build workflow. Its published SHA-256 is:
+
+```text
+beb6a339d000f2f1cf19d1065a2901ab6770e741f4ca5b418ca85d71d547dfc2
+```
+
+Keep this release for historical reproducibility; it is not an optimized build of the current `com.mrcheeku.passgen` package. The current production build is being configured to shrink unused code and resources, and future signed releases will include a downloadable SHA-256 checksum file. Do not treat a smaller APK as evidence of faster network delivery by itself: hosting and ISP routing still affect download time.
+
 > **Release signing:** production APKs are built as release variants and signed with the developer-controlled upload keystore. GitHub Actions requires the `KEYSTORE_BASE64`, `STORE_PASSWORD`, and `KEY_PASSWORD` repository secrets. See [the signed release guide](docs/UPTODOWN_RELEASE.md) before building or publishing.
 
 > **Store screenshots:** Android CI also provides a `PassGen-Screenshot-Only` debug artifact so genuine screenshots can be captured despite the production app's screenshot protection. This debug APK is for screenshots only and must never be distributed. The production-signed `PassGen-Android-APK` is the only artifact suitable for release.
