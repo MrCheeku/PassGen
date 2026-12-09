@@ -17,7 +17,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -98,7 +98,7 @@ jobs:
 
       - name: Create temporary CI-only signing key
         run: |
-          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/passgen-ci-upload-key.jks" -storetype JKS -storepass "ci-store-password" -keypass "ci-key-password" -keyalg RSA -keysize 2048 -validity 2 -alias upload -dname "CN=PassGen CI"
+          keytool -genkeypair -noprompt -keystore "$RUNNER_TEMP/passgen-ci-upload-key.jks" -storetype JKS -storepass "ci-store-password" -keypass "ci-key-password" -keyalg RSA -keysize 2048 -validity 3650 -alias upload -dname "CN=PassGen CI"
 
       - name: Build and verify release variant with temporary key
         env:
@@ -117,3 +117,58 @@ jobs:
             exit 1
           fi
           rm -f "$RUNNER_TEMP/passgen-ci-upload-key.jks"
+
+      - name: Upload internal release candidate for Android 13 smoke test
+        uses: actions/upload-artifact@v4
+        with:
+          name: passgen-release-candidate-internal
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  android-smoke:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Download internal release candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: passgen-release-candidate-internal
+          path: candidate
+
+      - name: Enable KVM acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -e /dev/kvm
+          ls -l /dev/kvm
+
+      - name: Install and launch release APK on Android 13 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          emulator-boot-timeout: 600
+          cores: 4
+          ram-size: 4096M
+          heap-size: 512M
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            bash -lc 'set -euo pipefail; apk="$GITHUB_WORKSPACE/candidate/app-release.apk"; echo "Checking downloaded APK at: $apk"; if [ ! -s "$apk" ]; then echo "::error::Release APK was not found in the downloaded candidate directory."; find "$GITHUB_WORKSPACE/candidate" -maxdepth 2 -type f -ls || true; exit 1; fi; adb -s "$ANDROID_SERIAL" wait-for-device; for attempt in $(seq 1 60); do booted="$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d "\\r" || true)"; [ "$booted" = "1" ] && break; sleep 2; done; [ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d "\\r")" = "1" ]; adb -s "$ANDROID_SERIAL" logcat -c; adb -s "$ANDROID_SERIAL" install --no-streaming "$apk"; adb -s "$ANDROID_SERIAL" shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1; sleep 10; if ! adb -s "$ANDROID_SERIAL" shell pidof com.mrcheeku.passgen >/dev/null 2>&1; then echo "::error::PassGen did not remain running on Android 13 after launch."; adb -s "$ANDROID_SERIAL" logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; fi; echo "PassGen release APK installed and remained running on Android 13."'
+
+      - name: Upload fresh-install release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PassGen-Release-Fresh-Install-Only
+          path: candidate/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
