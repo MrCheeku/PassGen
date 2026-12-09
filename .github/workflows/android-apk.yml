@@ -86,11 +86,28 @@ jobs:
           fi
           echo "Verified PassGen v${version_name} / com.mrcheeku.passgen"
 
+          apk_size_bytes="$(stat -c '%s' dist/PassGen.apk)"
+          apk_sha256="$(sha256sum dist/PassGen.apk | cut -d ' ' -f1)"
+          printf "%s  PassGen.apk\n" "$apk_sha256" > dist/SHA256SUMS.txt
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          {
+            echo "### Verified PassGen release APK"
+            echo
+            echo "- Version: v$version_name"
+            echo "- Application ID: com.mrcheeku.passgen"
+            echo "- APK size: $apk_size_bytes bytes"
+            echo "- SHA-256: $apk_sha256"
+            echo
+            echo "The checksum file is attached to the release alongside the APK."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: PassGen-Android-APK
-          path: dist/PassGen.apk
+          path: |
+            dist/PassGen.apk
+            dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
@@ -98,7 +115,10 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
-          files: dist/PassGen.apk
+          files: |
+            dist/PassGen.apk
+            dist/SHA256SUMS.txt
+          fail_on_unmatched_files: true
           generate_release_notes: true
 
       - name: Remove temporary signing key
