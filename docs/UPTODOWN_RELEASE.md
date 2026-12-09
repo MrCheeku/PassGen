@@ -2,7 +2,7 @@
 
 PassGen production APKs must be signed with one stable upload key. The release workflow intentionally does not publish a debug-signed APK.
 
-**Existing tag warning:** the repository already has a `v1.0.0` release from the previous application package and debug-signed build. Do not reuse or overwrite that tag. The migrated `com.mrcheeku.passgen` package is set to version name `1.0.1` and version code `2`; its first signed release should use the new tag `v1.0.1`.
+**Existing tag warning:** the repository already has a `v1.0.0` release from the previous application package and debug-signed build. Do not reuse or overwrite that tag. The migrated `com.mrcheeku.passgen` package is set to version name `1.0.2` and version code `3`; its first signed release should use the new tag `v1.0.2`.
 
 ## 1. Create the upload key
 
@@ -51,10 +51,10 @@ Before building, create your permanent upload keystore and configure all three G
 1. Open **Actions → Build signed Android APK**.
 2. Select **Run workflow** on the approved `main` branch.
 3. Download the `PassGen-Android-APK` artifact.
-4. Confirm the file is named `PassGen.apk`, its application ID is `com.mrcheeku.passgen`, and its version is `1.0.1`.
+4. Confirm the file is named `PassGen.apk`, its application ID is `com.mrcheeku.passgen`, and its version is `1.0.2`.
 5. Install this production APK on a physical Android device or emulator and test first launch, password generation, saving/editing/deleting a fictional credential, Master PIN setup/lock/unlock, backup export/import and theme switching.
 
-**Only the production-signed `PassGen-Android-APK` artifact is eligible for store upload.** The workflow verifies the APK signature, ZIP alignment and application ID. A `v*` tag also publishes the signed APK as a GitHub Release asset; a manual workflow run creates an artifact only. Create the tag `v1.0.1` only after the manual build has passed and the APK has been installed and tested. The existing `v1.0.0` tag is obsolete and must not be reused.
+**Only the production-signed `PassGen-Android-APK` artifact is eligible for store upload.** The workflow verifies the APK signature, ZIP alignment and application ID. A `v*` tag also publishes the signed APK as a GitHub Release asset; a manual workflow run creates an artifact only. Create the tag `v1.0.2` only after the manual build has passed and the APK has been installed and tested. The existing `v1.0.0` tag is obsolete and must not be reused.
 
 For a future app update, increase `versionCode` and `versionName` in `app/build.gradle.kts`, then create a new, unique version tag.
 
@@ -63,7 +63,7 @@ For a future app update, increase `versionCode` and `versionName` in `app/build.
 - **App name:** PassGen
 - **Author:** Mr.Cheeku
 - **Package ID:** `com.mrcheeku.passgen`
-- **Version:** `1.0.1` (version code `2`)
+- **Version:** `1.0.2` (version code `3`)
 - **Operating system:** Android
 - **Website:** https://techwithcheeku.lovable.app/
 - **Privacy policy:** https://github.com/MrCheeku/PassGen/blob/main/PRIVACY_POLICY.md
