@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -94,19 +95,29 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // Collect vault items from repository reactively
         viewModelScope.launch {
-            repository.allVaultItems.collect { items ->
-                if (securityManager.isMasterLockEnabled() && !_uiState.value.isVaultUnlocked) {
+            repository.allVaultItems
+                .catch {
+                    // A damaged row or unavailable encryption key must not crash the app.
+                    // Do not skip or rewrite unreadable credential data.
                     _uiState.update { current ->
                         current.copy(
-                            items = emptyList(),
-                            filteredItems = emptyList(),
-                            healthReport = PasswordHealthAnalyzer.analyze(emptyList())
+                            statusMessage = "Unable to read your vault securely. Your saved data has not been changed."
                         )
                     }
-                } else {
-                    updateVaultItems(items)
                 }
-            }
+                .collect { items ->
+                    if (securityManager.isMasterLockEnabled() && !_uiState.value.isVaultUnlocked) {
+                        _uiState.update { current ->
+                            current.copy(
+                                items = emptyList(),
+                                filteredItems = emptyList(),
+                                healthReport = PasswordHealthAnalyzer.analyze(emptyList())
+                            )
+                        }
+                    } else {
+                        updateVaultItems(items)
+                    }
+                }
         }
     }
 
@@ -147,8 +158,16 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshVaultItems() {
-        val items = repository.allVaultItems.first()
-        updateVaultItems(items)
+        try {
+            val items = repository.allVaultItems.first()
+            updateVaultItems(items)
+        } catch (_: Exception) {
+            _uiState.update {
+                it.copy(
+                    statusMessage = "Unable to read your vault securely. Your saved data has not been changed."
+                )
+            }
+        }
     }
 
     private fun updateVaultItems(items: List<VaultItem>) {
@@ -391,19 +410,31 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteItem(item: VaultItem) {
         viewModelScope.launch {
-            repository.deleteItem(item)
-            _uiState.update { it.copy(statusMessage = "\"${item.title}\" deleted") }
+            try {
+                repository.deleteItem(item)
+                _uiState.update { it.copy(statusMessage = "\"${item.title}\" deleted") }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(statusMessage = "Could not delete this credential. Your vault was not changed.")
+                }
+            }
         }
     }
 
     fun clearAllVaultData() {
         viewModelScope.launch {
-            repository.clearAll()
-            _uiState.update {
-                it.copy(
-                    showClearAllDialog = false,
-                    statusMessage = "All vault data permanently cleared"
-                )
+            try {
+                repository.clearAll()
+                _uiState.update {
+                    it.copy(
+                        showClearAllDialog = false,
+                        statusMessage = "All vault data permanently cleared"
+                    )
+                }
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(statusMessage = "Could not clear the vault. Your saved data has not been changed.")
+                }
             }
         }
     }
@@ -419,7 +450,14 @@ class VaultViewModel(application: Application) : AndroidViewModel(application) {
                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
             }
         }
-        clipboardManager.setPrimaryClip(clip)
+        try {
+            clipboardManager.setPrimaryClip(clip)
+        } catch (_: Exception) {
+            _uiState.update {
+                it.copy(statusMessage = "Clipboard is unavailable. Your password was not copied.")
+            }
+            return
+        }
 
         val message = if (isPassword) {
             "Password copied! Clipboard will auto-clear in 30s."
