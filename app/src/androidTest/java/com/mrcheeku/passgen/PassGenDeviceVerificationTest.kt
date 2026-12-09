@@ -1,5 +1,6 @@
 package com.mrcheeku.passgen
 
+import android.app.Application
 import android.content.Context
 import android.content.pm.PackageManager
 import android.security.keystore.KeyProperties
@@ -11,9 +12,11 @@ import com.mrcheeku.passgen.data.VaultItem
 import com.mrcheeku.passgen.data.VaultRepository
 import com.mrcheeku.passgen.security.PasswordGenerator
 import com.mrcheeku.passgen.security.VaultSecurityManager
+import com.mrcheeku.passgen.ui.VaultViewModel
 import java.security.KeyStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -26,6 +29,16 @@ import org.junit.runner.RunWith
  * The CI workflow runs this suite on an API 33 emulator; it is not a substitute for
  * a physical-device compatibility matrix.
  */
+private object VaultItemForTest {
+    fun corruptedEntity() = com.mrcheeku.passgen.data.VaultEntity(
+        title = "v1:AA==",
+        username = "",
+        encryptedPassword = "",
+        website = "",
+        encryptedNotes = ""
+    )
+}
+
 @RunWith(AndroidJUnit4::class)
 class PassGenDeviceVerificationTest {
 
@@ -234,6 +247,28 @@ class PassGenDeviceVerificationTest {
         } finally {
             reopenedDatabase.close()
             context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun corruptedVaultRowIsReportedWithoutCrashingTheViewModel() = runBlocking {
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+        val dao = AppDatabase.getInstance(app).vaultDao()
+        dao.deleteAll()
+
+        try {
+            dao.insert(
+                VaultItemForTest.corruptedEntity()
+            )
+            val viewModel = VaultViewModel(app)
+            val state = withTimeout(15_000L) {
+                viewModel.uiState.first {
+                    it.statusMessage?.startsWith("Unable to read your vault securely") == true
+                }
+            }
+            assertTrue(state.statusMessage!!.contains("Your saved data has not been changed"))
+        } finally {
+            dao.deleteAll()
         }
     }
 
