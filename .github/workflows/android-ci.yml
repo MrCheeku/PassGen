@@ -163,27 +163,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none -camera-front none
           disable-animations: true
           script: |
-            set -euo pipefail
-            apk="$GITHUB_WORKSPACE/candidate/app-release.apk"
-            echo "Checking downloaded APK at: $apk"
-            if [ ! -s "$apk" ]; then
-              echo "::error::Release APK was not found in the downloaded candidate directory."
-              find "$GITHUB_WORKSPACE/candidate" -maxdepth 2 -type f -ls || true
-              exit 1
-            fi
-            adb -s "$ANDROID_SERIAL" wait-for-device
-            for attempt in $(seq 1 60); do
-              booted="$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r' || true)"
-              [ "$booted" = "1" ] && break
-              sleep 2
-            done
-            [ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d '\\r')" = "1" ]
-            adb -s "$ANDROID_SERIAL" logcat -c
-            adb -s "$ANDROID_SERIAL" install --no-streaming "$apk"
-            adb -s "$ANDROID_SERIAL" shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1
-            sleep 10
-            adb -s "$ANDROID_SERIAL" shell pidof com.mrcheeku.passgen >/dev/null 2>&1 || { echo "::error::PassGen did not remain running on Android 13 after launch."; adb -s "$ANDROID_SERIAL" logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; }
-            echo "PassGen release APK installed and remained running on Android 13."
+            bash -lc 'set -euo pipefail; apk="$GITHUB_WORKSPACE/candidate/app-release.apk"; echo "Checking downloaded APK at: $apk"; if [ ! -s "$apk" ]; then echo "::error::Release APK was not found in the downloaded candidate directory."; find "$GITHUB_WORKSPACE/candidate" -maxdepth 2 -type f -ls || true; exit 1; fi; adb -s "$ANDROID_SERIAL" wait-for-device; for attempt in $(seq 1 60); do booted="$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed 2>/dev/null | tr -d "\\r" || true)"; [ "$booted" = "1" ] && break; sleep 2; done; [ "$(adb -s "$ANDROID_SERIAL" shell getprop sys.boot_completed | tr -d "\\r")" = "1" ]; adb -s "$ANDROID_SERIAL" logcat -c; adb -s "$ANDROID_SERIAL" install --no-streaming "$apk"; adb -s "$ANDROID_SERIAL" shell monkey -p com.mrcheeku.passgen -c android.intent.category.LAUNCHER 1; sleep 10; if ! adb -s "$ANDROID_SERIAL" shell pidof com.mrcheeku.passgen >/dev/null 2>&1; then echo "::error::PassGen did not remain running on Android 13 after launch."; adb -s "$ANDROID_SERIAL" logcat -d -s AndroidRuntime:E ActivityTaskManager:E; exit 1; fi; echo "PassGen release APK installed and remained running on Android 13."'
 
       - name: Upload fresh-install release APK
         uses: actions/upload-artifact@v4
