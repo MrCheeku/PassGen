@@ -70,6 +70,22 @@ class PassGenDeviceVerificationTest {
             assertTrue(encrypted.startsWith("v1:"))
             assertEquals("device-only-verification-secret", security.decryptAtRest(encrypted))
 
+            val encodedPayload = android.util.Base64.decode(
+                encrypted.removePrefix("v1:"),
+                android.util.Base64.NO_WRAP
+            )
+            assertTrue(encodedPayload.size > 12 + 16)
+            val firstIv = encodedPayload.copyOfRange(0, 12)
+
+            val secondEncrypted = security.encryptAtRest("second-device-only-secret")
+            val secondPayload = android.util.Base64.decode(
+                secondEncrypted.removePrefix("v1:"),
+                android.util.Base64.NO_WRAP
+            )
+            val secondIv = secondPayload.copyOfRange(0, 12)
+            assertFalse(firstIv.contentEquals(secondIv))
+            assertEquals("second-device-only-secret", security.decryptAtRest(secondEncrypted))
+
             val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
             assertTrue(keyStore.containsAlias("PassGenLocalEncryptionKey"))
             val key = keyStore.getKey("PassGenLocalEncryptionKey", null)
