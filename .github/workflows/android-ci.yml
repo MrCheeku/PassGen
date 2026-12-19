@@ -159,7 +159,7 @@ jobs:
           gradle-version: "9.3.1"
 
       - name: Download internal release candidate
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: passgen-release-candidate-internal
           path: candidate
