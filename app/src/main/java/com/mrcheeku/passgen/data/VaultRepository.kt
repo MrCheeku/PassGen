@@ -10,6 +10,34 @@ import org.json.JSONObject
 
 private const val MAX_BACKUP_ENTRIES = 10_000
 
+
+private fun JSONObject.optionalStringField(key: String, defaultValue: String): String {
+    if (!has(key) || isNull(key)) return defaultValue
+    return get(key) as? String
+        ?: throw IllegalArgumentException("Backup field '$key' must be a string.")
+}
+
+private fun JSONObject.optionalBooleanField(key: String, defaultValue: Boolean): Boolean {
+    if (!has(key) || isNull(key)) return defaultValue
+    return get(key) as? Boolean
+        ?: throw IllegalArgumentException("Backup field '$key' must be a boolean.")
+}
+
+private fun JSONObject.optionalTimestampField(key: String, defaultValue: Long): Long {
+    if (!has(key) || isNull(key)) return defaultValue
+    val number = get(key) as? Number
+        ?: throw IllegalArgumentException("Backup field '$key' must be a number.")
+    val numericValue = number.toDouble()
+    require(numericValue.isFinite() && numericValue >= 0.0 && numericValue % 1.0 == 0.0) {
+        "Backup field '$key' must be a non-negative whole-number timestamp."
+    }
+    val timestamp = number.toLong()
+    require(timestamp >= 0L && timestamp.toDouble() == numericValue) {
+        "Backup field '$key' is outside the supported timestamp range."
+    }
+    return timestamp
+}
+
 class VaultRepository(
     private val vaultDao: VaultDao,
     private val securityManager: VaultSecurityManager
@@ -127,14 +155,14 @@ class VaultRepository(
         val now = System.currentTimeMillis()
         for (i in 0 until jsonArray.length()) {
             val obj = jsonArray.getJSONObject(i)
-            val title = obj.optString("title", "Imported Item")
-            val username = obj.optString("username", "")
-            val rawPassword = obj.optString("password", "")
-            val website = obj.optString("website", "")
-            val notes = obj.optString("notes", "")
-            val isFavorite = obj.optBoolean("isFavorite", false)
-            val createdAt = obj.optLong("createdAt", now)
-            val updatedAt = obj.optLong("updatedAt", now)
+            val title = obj.optionalStringField("title", "Imported Item")
+            val username = obj.optionalStringField("username", "")
+            val rawPassword = obj.optionalStringField("password", "")
+            val website = obj.optionalStringField("website", "")
+            val notes = obj.optionalStringField("notes", "")
+            val isFavorite = obj.optionalBooleanField("isFavorite", false)
+            val createdAt = obj.optionalTimestampField("createdAt", now)
+            val updatedAt = obj.optionalTimestampField("updatedAt", now)
 
             entitiesToInsert.add(
                 VaultEntity(
