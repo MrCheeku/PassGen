@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -27,13 +28,21 @@ private fun JSONObject.optionalTimestampField(key: String, defaultValue: Long): 
     if (!has(key) || isNull(key)) return defaultValue
     val number = get(key) as? Number
         ?: throw IllegalArgumentException("Backup field '$key' must be a number.")
-    val numericValue = number.toDouble()
-    require(numericValue.isFinite() && numericValue >= 0.0 && numericValue % 1.0 == 0.0) {
-        "Backup field '$key' must be a non-negative whole-number timestamp."
+    val timestamp = try {
+        BigDecimal(number.toString()).longValueExact()
+    } catch (error: NumberFormatException) {
+        throw IllegalArgumentException(
+            "Backup field '$key' must be a non-negative whole-number timestamp.",
+            error
+        )
+    } catch (error: ArithmeticException) {
+        throw IllegalArgumentException(
+            "Backup field '$key' is outside the supported timestamp range.",
+            error
+        )
     }
-    val timestamp = number.toLong()
-    require(timestamp >= 0L && timestamp.toDouble() == numericValue) {
-        "Backup field '$key' is outside the supported timestamp range."
+    require(timestamp >= 0L) {
+        "Backup field '$key' must be a non-negative whole-number timestamp."
     }
     return timestamp
 }
@@ -126,6 +135,9 @@ class VaultRepository(
     }
 
     suspend fun exportEncryptedBackup(items: List<VaultItem>, exportPassword: String): String = withContext(Dispatchers.Default) {
+        require(items.size <= MAX_BACKUP_ENTRIES) {
+            "Backup contains too many entries (maximum $MAX_BACKUP_ENTRIES)."
+        }
         val jsonArray = JSONArray()
         for (item in items) {
             val obj = JSONObject().apply {
