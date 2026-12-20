@@ -244,6 +244,57 @@ class VaultRepositoryTest {
         assertTrue(dao.getAllVaultItems().first().isEmpty())
     }
 
+    @Test
+    fun `backup import rejects incorrectly typed fields before database writes`() = runBlocking {
+        val invalidEntries = listOf(
+            org.json.JSONObject().put("password", 1234),
+            org.json.JSONObject().put("isFavorite", "true"),
+            org.json.JSONObject().put("createdAt", -1),
+            org.json.JSONObject().put("updatedAt", 1.5)
+        )
+
+        for (invalidEntry in invalidEntries) {
+            val payload = org.json.JSONArray().put(invalidEntry)
+            val encryptedBackup = securityManager.encryptBackupPayload(
+                payload.toString(),
+                "ExportPassphrase!2026"
+            )
+
+            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+                runBlocking {
+                    repository.importEncryptedBackup(
+                        encryptedBackup,
+                        "ExportPassphrase!2026"
+                    )
+                }
+            }
+            assertTrue(dao.getAllVaultItems().first().isEmpty())
+        }
+    }
+
+    @Test
+    fun `backup import retains defaults for omitted optional fields`() = runBlocking {
+        val payload = org.json.JSONArray().put(
+            org.json.JSONObject().put("title", "Legacy backup entry")
+        )
+        val encryptedBackup = securityManager.encryptBackupPayload(
+            payload.toString(),
+            "ExportPassphrase!2026"
+        )
+
+        assertEquals(
+            1,
+            repository.importEncryptedBackup(encryptedBackup, "ExportPassphrase!2026")
+        )
+        val restored = repository.allVaultItems.first().single()
+        assertEquals("Legacy backup entry", restored.title)
+        assertEquals("", restored.username)
+        assertEquals("", restored.password)
+        assertEquals("", restored.website)
+        assertEquals("", restored.notes)
+        assertFalse(restored.isFavorite)
+    }
+
     private class InMemoryVaultDao : VaultDao {
         private val rows = MutableStateFlow<List<VaultEntity>>(emptyList())
         private var nextId = 1L
