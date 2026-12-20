@@ -5,8 +5,47 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 import org.json.JSONArray
 import org.json.JSONObject
+
+private const val MAX_BACKUP_ENTRIES = 10_000
+
+
+private fun JSONObject.optionalStringField(key: String, defaultValue: String): String {
+    if (!has(key) || isNull(key)) return defaultValue
+    return get(key) as? String
+        ?: throw IllegalArgumentException("Backup field '$key' must be a string.")
+}
+
+private fun JSONObject.optionalBooleanField(key: String, defaultValue: Boolean): Boolean {
+    if (!has(key) || isNull(key)) return defaultValue
+    return get(key) as? Boolean
+        ?: throw IllegalArgumentException("Backup field '$key' must be a boolean.")
+}
+
+private fun JSONObject.optionalTimestampField(key: String, defaultValue: Long): Long {
+    if (!has(key) || isNull(key)) return defaultValue
+    val number = get(key) as? Number
+        ?: throw IllegalArgumentException("Backup field '$key' must be a number.")
+    val timestamp = try {
+        BigDecimal(number.toString()).longValueExact()
+    } catch (error: NumberFormatException) {
+        throw IllegalArgumentException(
+            "Backup field '$key' must be a non-negative whole-number timestamp.",
+            error
+        )
+    } catch (error: ArithmeticException) {
+        throw IllegalArgumentException(
+            "Backup field '$key' is outside the supported timestamp range.",
+            error
+        )
+    }
+    require(timestamp >= 0L) {
+        "Backup field '$key' must be a non-negative whole-number timestamp."
+    }
+    return timestamp
+}
 
 class VaultRepository(
     private val vaultDao: VaultDao,
@@ -96,6 +135,9 @@ class VaultRepository(
     }
 
     suspend fun exportEncryptedBackup(items: List<VaultItem>, exportPassword: String): String = withContext(Dispatchers.Default) {
+        require(items.size <= MAX_BACKUP_ENTRIES) {
+            "Backup contains too many entries (maximum $MAX_BACKUP_ENTRIES)."
+        }
         val jsonArray = JSONArray()
         for (item in items) {
             val obj = JSONObject().apply {
@@ -117,19 +159,22 @@ class VaultRepository(
     suspend fun importEncryptedBackup(encryptedPayload: String, exportPassword: String): Int = withContext(Dispatchers.IO) {
         val decryptedJson = securityManager.decryptBackupPayload(encryptedPayload, exportPassword)
         val jsonArray = JSONArray(decryptedJson)
+        require(jsonArray.length() <= MAX_BACKUP_ENTRIES) {
+            "Backup contains too many entries (maximum $MAX_BACKUP_ENTRIES)."
+        }
         val entitiesToInsert = mutableListOf<VaultEntity>()
 
         val now = System.currentTimeMillis()
         for (i in 0 until jsonArray.length()) {
             val obj = jsonArray.getJSONObject(i)
-            val title = obj.optString("title", "Imported Item")
-            val username = obj.optString("username", "")
-            val rawPassword = obj.optString("password", "")
-            val website = obj.optString("website", "")
-            val notes = obj.optString("notes", "")
-            val isFavorite = obj.optBoolean("isFavorite", false)
-            val createdAt = obj.optLong("createdAt", now)
-            val updatedAt = obj.optLong("updatedAt", now)
+            val title = obj.optionalStringField("title", "Imported Item")
+            val username = obj.optionalStringField("username", "")
+            val rawPassword = obj.optionalStringField("password", "")
+            val website = obj.optionalStringField("website", "")
+            val notes = obj.optionalStringField("notes", "")
+            val isFavorite = obj.optionalBooleanField("isFavorite", false)
+            val createdAt = obj.optionalTimestampField("createdAt", now)
+            val updatedAt = obj.optionalTimestampField("updatedAt", now)
 
             entitiesToInsert.add(
                 VaultEntity(

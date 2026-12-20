@@ -262,6 +262,17 @@ class PassGenSecurityTest {
     }
 
     @Test
+    fun `backup export rejects ciphertext larger than the supported import limit`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val security = VaultSecurityManager(context)
+        val oversizedJson = "x".repeat(8 * 1024 * 1024)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            security.encryptBackupPayload(oversizedJson, "MasterPassphrase!123")
+        }
+    }
+
+    @Test
     fun `test master lock pin setup and verification`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val security = VaultSecurityManager(context)

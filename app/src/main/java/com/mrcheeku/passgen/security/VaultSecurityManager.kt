@@ -412,6 +412,9 @@ class VaultSecurityManager(context: Context) {
         require(exportPassword.isNotBlank() && exportPassword.length in 12..MAX_BACKUP_PASSWORD_LENGTH) {
             "Use a non-empty backup passphrase between 12 and 1024 characters."
         }
+        require(jsonContent.length <= MAX_BACKUP_PAYLOAD_CHARS) {
+            "Backup content is too large to export."
+        }
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
 
@@ -428,8 +431,8 @@ class VaultSecurityManager(context: Context) {
         val ivB64 = Base64.encodeToString(iv, Base64.NO_WRAP)
         val cipherB64 = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
 
-        // Envelope structure
-        return """
+        // Envelope structure. Keep exports within the same limit enforced by import.
+        val envelope = """
             {
               "app": "PassGen",
               "format": "encrypted_vault_v2",
@@ -439,6 +442,10 @@ class VaultSecurityManager(context: Context) {
               "ciphertext": "$cipherB64"
             }
         """.trimIndent()
+        require(envelope.length <= MAX_BACKUP_PAYLOAD_CHARS) {
+            "Encrypted backup is too large to import."
+        }
+        return envelope
     }
 
     fun decryptBackupPayload(payloadJson: String, exportPassword: String): String {

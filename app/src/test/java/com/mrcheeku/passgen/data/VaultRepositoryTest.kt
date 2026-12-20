@@ -217,6 +217,135 @@ class VaultRepositoryTest {
         assertTrue(dao.getAllVaultItems().first().isEmpty())
     }
 
+
+    @Test
+    fun `backup import rejects excessive entry counts before database writes`() = runBlocking {
+        val payload = org.json.JSONArray()
+        repeat(10_001) { index ->
+            payload.put(
+                org.json.JSONObject()
+                    .put("title", "Entry $index")
+                    .put("username", "user-$index")
+                    .put("password", "BackupSecret!$index")
+            )
+        }
+        val encryptedBackup = securityManager.encryptBackupPayload(
+            payload.toString(),
+            "ExportPassphrase!2026"
+        )
+
+        val failure = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.importEncryptedBackup(encryptedBackup, "ExportPassphrase!2026")
+            }
+        }
+
+        assertTrue(failure.message!!.contains("too many entries"))
+        assertTrue(dao.getAllVaultItems().first().isEmpty())
+    }
+
+    @Test
+    fun `backup export rejects excessive entry counts before serialization`() {
+        val oversizedItems = List(10_001) { index ->
+            VaultItem(
+                title = "Entry $index",
+                username = "user-$index",
+                password = "BackupSecret!$index"
+            )
+        }
+
+        val failure = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.exportEncryptedBackup(
+                    oversizedItems,
+                    "ExportPassphrase!2026"
+                )
+            }
+        }
+
+        assertTrue(failure.message!!.contains("too many entries"))
+    }
+
+    @Test
+    fun `backup import rejects incorrectly typed fields before database writes`() = runBlocking {
+        val invalidEntries = listOf(
+            org.json.JSONObject().put("password", 1234),
+            org.json.JSONObject().put("isFavorite", "true"),
+            org.json.JSONObject().put("createdAt", -1),
+            org.json.JSONObject().put("updatedAt", 1.5),
+            org.json.JSONObject().put(
+                "createdAt",
+                java.math.BigInteger("9223372036854775808")
+            )
+        )
+
+        for (invalidEntry in invalidEntries) {
+            val payload = org.json.JSONArray().put(invalidEntry)
+            val encryptedBackup = securityManager.encryptBackupPayload(
+                payload.toString(),
+                "ExportPassphrase!2026"
+            )
+
+            org.junit.Assert.assertThrows(
+                "Invalid entry should be rejected: $invalidEntry",
+                IllegalArgumentException::class.java
+            ) {
+                runBlocking {
+                    repository.importEncryptedBackup(
+                        encryptedBackup,
+                        "ExportPassphrase!2026"
+                    )
+                }
+            }
+            assertTrue(dao.getAllVaultItems().first().isEmpty())
+        }
+    }
+
+    @Test
+    fun `backup import accepts the maximum supported timestamp`() = runBlocking {
+        val payload = org.json.JSONArray().put(
+            org.json.JSONObject()
+                .put("title", "Maximum timestamp")
+                .put("createdAt", Long.MAX_VALUE)
+                .put("updatedAt", Long.MAX_VALUE)
+        )
+        val encryptedBackup = securityManager.encryptBackupPayload(
+            payload.toString(),
+            "ExportPassphrase!2026"
+        )
+
+        assertEquals(
+            1,
+            repository.importEncryptedBackup(encryptedBackup, "ExportPassphrase!2026")
+        )
+        val restored = repository.allVaultItems.first().single()
+        assertEquals(Long.MAX_VALUE, restored.createdAt)
+        assertEquals(Long.MAX_VALUE, restored.updatedAt)
+    }
+
+    @Test
+    fun `backup import retains defaults for omitted optional fields`() = runBlocking {
+        val payload = org.json.JSONArray().put(
+            org.json.JSONObject().put("title", "Legacy backup entry")
+        )
+        val encryptedBackup = securityManager.encryptBackupPayload(
+            payload.toString(),
+            "ExportPassphrase!2026"
+        )
+
+        assertEquals(
+            1,
+            repository.importEncryptedBackup(encryptedBackup, "ExportPassphrase!2026")
+        )
+        val restored = repository.allVaultItems.first().single()
+        assertEquals("Legacy backup entry", restored.title)
+        assertEquals("", restored.username)
+        assertEquals("", restored.password)
+        assertEquals("", restored.website)
+        assertEquals("", restored.notes)
+        assertFalse(restored.isFavorite)
+    }
+
     private class InMemoryVaultDao : VaultDao {
         private val rows = MutableStateFlow<List<VaultEntity>>(emptyList())
         private var nextId = 1L
