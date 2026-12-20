@@ -217,6 +217,33 @@ class VaultRepositoryTest {
         assertTrue(dao.getAllVaultItems().first().isEmpty())
     }
 
+
+    @Test
+    fun `backup import rejects excessive entry counts before database writes`() = runBlocking {
+        val payload = org.json.JSONArray()
+        repeat(10_001) { index ->
+            payload.put(
+                org.json.JSONObject()
+                    .put("title", "Entry $index")
+                    .put("username", "user-$index")
+                    .put("password", "BackupSecret!$index")
+            )
+        }
+        val encryptedBackup = securityManager.encryptBackupPayload(
+            payload.toString(),
+            "ExportPassphrase!2026"
+        )
+
+        val failure = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.importEncryptedBackup(encryptedBackup, "ExportPassphrase!2026")
+            }
+        }
+
+        assertTrue(failure.message!!.contains("too many entries"))
+        assertTrue(dao.getAllVaultItems().first().isEmpty())
+    }
+
     private class InMemoryVaultDao : VaultDao {
         private val rows = MutableStateFlow<List<VaultEntity>>(emptyList())
         private var nextId = 1L
