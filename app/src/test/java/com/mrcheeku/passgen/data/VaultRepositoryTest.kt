@@ -245,12 +245,35 @@ class VaultRepositoryTest {
     }
 
     @Test
+    fun `backup export rejects excessive entry counts before serialization`() {
+        val oversizedItems = List(10_001) { index ->
+            VaultItem(
+                title = "Entry $index",
+                username = "user-$index",
+                password = "BackupSecret!$index"
+            )
+        }
+
+        val failure = org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            runBlocking {
+                repository.exportEncryptedBackup(
+                    oversizedItems,
+                    "ExportPassphrase!2026"
+                )
+            }
+        }
+
+        assertTrue(failure.message!!.contains("too many entries"))
+    }
+
+    @Test
     fun `backup import rejects incorrectly typed fields before database writes`() = runBlocking {
         val invalidEntries = listOf(
             org.json.JSONObject().put("password", 1234),
             org.json.JSONObject().put("isFavorite", "true"),
             org.json.JSONObject().put("createdAt", -1),
-            org.json.JSONObject().put("updatedAt", 1.5)
+            org.json.JSONObject().put("updatedAt", 1.5),
+            org.json.JSONObject().put("createdAt", Long.MAX_VALUE.toDouble())
         )
 
         for (invalidEntry in invalidEntries) {
