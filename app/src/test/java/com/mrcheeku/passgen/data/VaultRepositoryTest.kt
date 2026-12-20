@@ -283,7 +283,10 @@ class VaultRepositoryTest {
                 "ExportPassphrase!2026"
             )
 
-            org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            org.junit.Assert.assertThrows(
+                "Invalid entry should be rejected: $invalidEntry",
+                IllegalArgumentException::class.java
+            ) {
                 runBlocking {
                     repository.importEncryptedBackup(
                         encryptedBackup,
