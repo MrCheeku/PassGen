@@ -273,7 +273,10 @@ class VaultRepositoryTest {
             org.json.JSONObject().put("isFavorite", "true"),
             org.json.JSONObject().put("createdAt", -1),
             org.json.JSONObject().put("updatedAt", 1.5),
-            org.json.JSONObject().put("createdAt", Long.MAX_VALUE.toDouble())
+            org.json.JSONObject().put(
+                "createdAt",
+                java.math.BigInteger("9223372036854775808")
+            )
         )
 
         for (invalidEntry in invalidEntries) {
@@ -296,6 +299,28 @@ class VaultRepositoryTest {
             }
             assertTrue(dao.getAllVaultItems().first().isEmpty())
         }
+    }
+
+    @Test
+    fun `backup import accepts the maximum supported timestamp`() = runBlocking {
+        val payload = org.json.JSONArray().put(
+            org.json.JSONObject()
+                .put("title", "Maximum timestamp")
+                .put("createdAt", Long.MAX_VALUE)
+                .put("updatedAt", Long.MAX_VALUE)
+        )
+        val encryptedBackup = securityManager.encryptBackupPayload(
+            payload.toString(),
+            "ExportPassphrase!2026"
+        )
+
+        assertEquals(
+            1,
+            repository.importEncryptedBackup(encryptedBackup, "ExportPassphrase!2026")
+        )
+        val restored = repository.allVaultItems.first().single()
+        assertEquals(Long.MAX_VALUE, restored.createdAt)
+        assertEquals(Long.MAX_VALUE, restored.updatedAt)
     }
 
     @Test
