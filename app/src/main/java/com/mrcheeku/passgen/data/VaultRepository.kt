@@ -8,6 +8,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
+private const val MAX_BACKUP_ENTRIES = 10_000
+
 class VaultRepository(
     private val vaultDao: VaultDao,
     private val securityManager: VaultSecurityManager
@@ -117,6 +119,9 @@ class VaultRepository(
     suspend fun importEncryptedBackup(encryptedPayload: String, exportPassword: String): Int = withContext(Dispatchers.IO) {
         val decryptedJson = securityManager.decryptBackupPayload(encryptedPayload, exportPassword)
         val jsonArray = JSONArray(decryptedJson)
+        require(jsonArray.length() <= MAX_BACKUP_ENTRIES) {
+            "Backup contains too many entries (maximum $MAX_BACKUP_ENTRIES)."
+        }
         val entitiesToInsert = mutableListOf<VaultEntity>()
 
         val now = System.currentTimeMillis()
