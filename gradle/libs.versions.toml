@@ -1,5 +1,5 @@
 [versions]
-agp = "9.1.1"
+agp = "9.5.3" # Requires Gradle 9.6+; wrapper uses 9.9.4
 kover = "0.9.11"
 coreKtx = "1.18.0"
 junit = "4.13.2"
