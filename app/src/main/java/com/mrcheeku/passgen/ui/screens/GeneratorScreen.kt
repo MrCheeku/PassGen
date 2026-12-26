@@ -267,8 +267,8 @@ fun GeneratorScreen(
                             val updated = options.copy(length = newLength.toInt())
                             onOptionsChanged(updated)
                         },
-                        valueRange = 8f..48f,
-                        steps = 39,
+                        valueRange = 6f..64f,
+                        steps = 57,
                         colors = SliderDefaults.colors(
                             thumbColor = ElegantDarkPrimary,
                             activeTrackColor = ElegantDarkPrimaryMedium,
