@@ -677,3 +677,37 @@ class PassGenSecurityTest {
     }
 
 }
+
+    @Test
+    fun `password generator honours every non-empty character group combination`() {
+        val groups = listOf(
+            Triple("uppercase", 'A', { character: Char -> character.isUpperCase() }),
+            Triple("lowercase", 'a', { character: Char -> character.isLowerCase() }),
+            Triple("numbers", '0', { character: Char -> character.isDigit() }),
+            Triple("symbols", '!', { character: Char -> "!@#$%^&*()-_=+[]{}|;:,.<>?".contains(character) })
+        )
+
+        // Exercise all 15 non-empty combinations, not just the common presets.
+        for (mask in 1..15) {
+            val enabled = groups.mapIndexed { index, group -> (mask and (1 shl index)) != 0 }
+            val password = PasswordGenerator.generate(
+                PasswordGenerator.GeneratorOptions(
+                    length = 16,
+                    includeUppercase = enabled[0],
+                    includeLowercase = enabled[1],
+                    includeNumbers = enabled[2],
+                    includeSymbols = enabled[3]
+                )
+            )
+
+            assertEquals("Unexpected length for option mask $mask", 16, password.length)
+            groups.forEachIndexed { index, group ->
+                val containsGroup = password.any(group.third)
+                assertEquals(
+                    "Character group ${group.first} did not match option mask $mask",
+                    enabled[index],
+                    containsGroup
+                )
+            }
+        }
+    }
