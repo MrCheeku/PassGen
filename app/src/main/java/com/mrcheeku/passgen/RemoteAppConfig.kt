@@ -25,18 +25,18 @@ data class RemoteAppConfig(
                 return cached(prefs)
             }
 
-            val connection = (URL(
-                "${BuildConfig.SUPABASE_URL}/rest/v1/app_public_config?select=latest_version,minimum_supported_version,maintenance_mode,announcement_title,announcement_message,update_url,privacy_policy_url&singleton=eq.true"
-            ).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 8_000
-                readTimeout = 8_000
-                setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
-                setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_PUBLISHABLE_KEY}")
-                setRequestProperty("Accept", "application/json")
-            }
-
+            var connection: HttpURLConnection? = null
             return try {
+                connection = (URL(
+                    "${BuildConfig.SUPABASE_URL}/rest/v1/app_public_config?select=latest_version,minimum_supported_version,maintenance_mode,announcement_title,announcement_message,update_url,privacy_policy_url&singleton=eq.true"
+                ).openConnection() as HttpURLConnection).apply {
+                    requestMethod = "GET"
+                    connectTimeout = 8_000
+                    readTimeout = 8_000
+                    setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+                    setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_PUBLISHABLE_KEY}")
+                    setRequestProperty("Accept", "application/json")
+                }
                 if (connection.responseCode !in 200..299) return cached(prefs)
                 val body = connection.inputStream.bufferedReader().use { it.readText() }
                 val row = JSONArray(body).optJSONObject(0) ?: return cached(prefs)
@@ -54,7 +54,7 @@ data class RemoteAppConfig(
             } catch (_: Exception) {
                 cached(prefs)
             } finally {
-                connection.disconnect()
+                connection?.disconnect()
             }
         }
 
