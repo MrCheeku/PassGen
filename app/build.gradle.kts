@@ -20,6 +20,10 @@ android {
     versionCode = 3
     versionName = "1.0.2"
 
+    // Supabase publishable key is intentionally public; RLS protects the read-only config table.
+    buildConfigField("String", "SUPABASE_URL", "\"https://zcnndlvmimdcmqfwdztn.supabase.co\"")
+    buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"sb_publishable_zeah6MtisB6CzzjaWXNMFg_mxENCOwS\"")
+
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 

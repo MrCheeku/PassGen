@@ -12,7 +12,7 @@ All user-entered credential text—including titles, usernames, passwords, websi
 
 ## Information sent to the developer
 
-The current PassGen app does not request the Android Internet permission and does not include an in-app account, analytics, advertising or cloud-sync service. The developer does not receive your vault entries through the app.
+The app may connect to the developer's Supabase service to retrieve a small public app-configuration record, such as version information, maintenance status and optional announcements. The response is cached on the device for up to 24 hours to reduce network requests. This request does not include vault entries, passwords, usernames, notes, PINs, encryption keys or backup files. PassGen does not use this service for account sign-in, advertising, analytics or vault synchronization. The developer cannot read your local vault through this configuration service.
 
 ## Encrypted backup files
 
@@ -28,7 +28,7 @@ If you uninstall PassGen or clear its app data without first exporting a backup,
 
 ## Permissions and third-party services
 
-The current Android manifest does not request runtime permissions or the Internet permission. The app uses Android platform storage, cryptography and UI components to provide its local features. This policy applies to the PassGen app build described here; it may need updating if future versions add permissions, analytics, online services or other data handling.
+The Android app requests Internet access only for the optional remote app-configuration request described above. Vault storage and cryptographic operations remain on-device. This policy applies to the PassGen app build described here and will be updated if future versions change data handling.
 
 ## Children's privacy
 

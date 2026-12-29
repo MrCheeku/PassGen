@@ -116,13 +116,20 @@ class PassGenDeviceVerificationTest {
 
     @Test
     @Suppress("DEPRECATION")
-    fun mergedManifestDoesNotRequestInternetPermission() {
+    fun mergedManifestRequestsOnlyInternetPermissionForRemoteConfig() {
         val packageInfo = context.packageManager.getPackageInfo(
             context.packageName,
             PackageManager.GET_PERMISSIONS
         )
-        val requested = packageInfo.requestedPermissions.orEmpty()
-        assertFalse(requested.contains(android.Manifest.permission.INTERNET))
+        val requested = packageInfo.requestedPermissions.orEmpty().toSet()
+        assertTrue(requested.contains(android.Manifest.permission.INTERNET))
+        assertEquals(
+            setOf(
+                android.Manifest.permission.INTERNET,
+                "${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+            ),
+            requested
+        )
     }
 
     @Test
