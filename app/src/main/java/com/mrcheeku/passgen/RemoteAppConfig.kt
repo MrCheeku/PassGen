@@ -36,7 +36,6 @@ data class RemoteAppConfig(
                     connectTimeout = 8_000
                     readTimeout = 8_000
                     setRequestProperty("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
-                    setRequestProperty("Authorization", "Bearer ${BuildConfig.SUPABASE_PUBLISHABLE_KEY}")
                     setRequestProperty("Accept", "application/json")
                 }
                 if (connection.responseCode !in 200..299) return cached(prefs)
