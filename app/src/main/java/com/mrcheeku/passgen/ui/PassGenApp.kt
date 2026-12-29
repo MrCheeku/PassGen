@@ -39,6 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.mrcheeku.passgen.RemoteAppConfig
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -70,6 +74,7 @@ fun PassGenApp(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
 
     // Lock the vault whenever the app leaves the foreground. FLAG_SECURE
     // protects task previews; this observer also requires the PIN on return.
@@ -95,6 +100,23 @@ fun PassGenApp(
         if (msg != null) {
             snackbarHostState.showSnackbar(msg)
             viewModel.clearStatusMessage()
+        }
+    }
+
+    // Fetch public app configuration at most once per 24 hours; cached values work offline.
+    LaunchedEffect(Unit) {
+        val remoteConfig = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
+        if (remoteConfig != null) {
+            when {
+                remoteConfig.maintenanceMode -> snackbarHostState.showSnackbar("PassGen is temporarily under maintenance.")
+                !remoteConfig.announcementMessage.isNullOrBlank() -> {
+                    val announcement = listOfNotNull(remoteConfig.announcementTitle, remoteConfig.announcementMessage)
+                        .joinToString(": ")
+                    snackbarHostState.showSnackbar(announcement)
+                }
+                remoteConfig.latestVersion != BuildConfig.VERSION_NAME ->
+                    snackbarHostState.showSnackbar("PassGen update available: v${remoteConfig.latestVersion}")
+            }
         }
     }
 
