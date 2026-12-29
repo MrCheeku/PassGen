@@ -24,6 +24,8 @@ data class RemoteAppConfig(
             if (now - prefs.getLong("fetched_at", 0L) < CACHE_TTL_MS) {
                 return cached(prefs)
             }
+            // Throttle failed attempts too, so an offline device does not retry on every launch.
+            prefs.edit().putLong("fetched_at", now).apply()
 
             var connection: HttpURLConnection? = null
             return try {
@@ -48,7 +50,6 @@ data class RemoteAppConfig(
                     .putString("announcement_message", row.optString("announcement_message").takeIf { it.isNotBlank() && it != "null" })
                     .putString("update_url", row.optString("update_url").takeIf { it.isNotBlank() && it != "null" })
                     .putString("privacy_policy_url", row.optString("privacy_policy_url").takeIf { it.isNotBlank() && it != "null" })
-                    .putLong("fetched_at", now)
                     .apply()
                 cached(prefs)
             } catch (_: Exception) {
