@@ -1,5 +1,7 @@
 package com.mrcheeku.passgen.ui
 
+import android.app.Activity
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,6 +58,7 @@ import com.mrcheeku.passgen.ui.screens.GeneratorScreen
 import com.mrcheeku.passgen.ui.screens.MasterLockScreen
 import com.mrcheeku.passgen.ui.screens.SettingsScreen
 import com.mrcheeku.passgen.ui.screens.SplashScreen
+import com.mrcheeku.passgen.ui.screens.TermsOfServiceScreen
 import com.mrcheeku.passgen.ui.screens.VaultListScreen
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -93,6 +96,11 @@ fun PassGenApp(
 
     var currentTab by remember { mutableStateOf(PassGenTab.DASHBOARD) }
     var isSplashActive by remember { mutableStateOf(true) }
+    val termsVersion = "1.0"
+    val termsPrefs = remember(context) { context.getSharedPreferences("passgen_terms", android.content.Context.MODE_PRIVATE) }
+    var hasAcceptedTerms by remember(termsPrefs) {
+        mutableStateOf(termsPrefs.getString("accepted_version", null) == termsVersion)
+    }
     val snackbarHostState = remember { SnackbarHostState() }
 
     // Display reactive snackbar for copy, save, etc.
@@ -125,6 +133,14 @@ fun PassGenApp(
         if (isSplashActive) {
             SplashScreen(
                 onSplashFinished = { isSplashActive = false }
+            )
+        } else if (!hasAcceptedTerms) {
+            TermsOfServiceScreen(
+                onAccept = {
+                    termsPrefs.edit().putString("accepted_version", termsVersion).apply()
+                    hasAcceptedTerms = true
+                },
+                onDecline = { (context as? Activity)?.finish() }
             )
         } else if (state.isMasterLockEnabled && !state.isVaultUnlocked) {
             MasterLockScreen(
