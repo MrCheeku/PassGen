@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -42,11 +42,17 @@ jobs:
         with:
           gradle-version: "9.3.1"
 
+      - name: Run release quality gates
+        run: |
+          set -euo pipefail
+          gradle :app:testDebugUnitTest :app:lintRelease --no-daemon
+
       - name: Validate and decode release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_SIGNING_CERT_SHA256: ${{ secrets.EXPECTED_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_PASSWORD" ]]; then
@@ -61,8 +67,8 @@ jobs:
             echo "::error::The decoded keystore is empty."
             exit 1
           fi
-          if ! keytool -list -keystore "$RUNNER_TEMP/passgen-upload-key.jks" -storepass "$STORE_PASSWORD" -alias upload; then
-            echo "::error::Keystore validation failed. Check that KEYSTORE_BASE64 is from the intended JKS, STORE_PASSWORD is its keystore password, and the JKS contains alias 'upload'. No secret values are printed."
+          if ! keytool -list -keystore "$RUNNER_TEMP/passgen-upload-key.jks" -storepass "$STORE_PASSWORD" -alias upload >/dev/null 2>&1; then
+            echo "::error::Keystore validation failed. Check the JKS file, STORE_PASSWORD, and alias 'upload'. Secret values are never printed."
             exit 1
           fi
           echo "Release keystore and alias validated."
@@ -72,42 +78,67 @@ jobs:
           KEYSTORE_PATH: ${{ runner.temp }}/passgen-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_SIGNING_CERT_SHA256: ${{ secrets.EXPECTED_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           gradle :app:assembleRelease --no-daemon
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk dist/PassGen.apk
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose dist/PassGen.apk
+
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs dist/PassGen.apk
           "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -p 4 dist/PassGen.apk
-          badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging dist/PassGen.apk | head -n 1)"
-          echo "$badging"
-          if [[ "$badging" != *"name='com.mrcheeku.passgen'"* ]]; then
+
+          badging="$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging dist/PassGen.apk)"
+          first_line="$(printf "%s\\n" "$badging" | sed -n '1p')"
+          echo "$first_line"
+          if [[ "$first_line" != *"name='com.mrcheeku.passgen'"* ]]; then
             echo "::error::The APK does not contain the expected com.mrcheeku.passgen application ID."
             exit 1
           fi
-          version_name="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<< "$badging")"
-          if [[ -z "$version_name" ]]; then
-            echo "::error::Unable to read the APK version name."
+
+          version_name="$(sed -n "s/.*versionName='\\([^']*\\)'.*/\\1/p" <<< "$first_line")"
+          version_code="$(sed -n "s/.*versionCode='\\([^']*\\)'.*/\\1/p" <<< "$first_line")"
+          if [[ -z "$version_name" || -z "$version_code" ]]; then
+            echo "::error::Unable to read the APK version metadata."
             exit 1
           fi
           if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" != "v${version_name}" ]]; then
             echo "::error::Release tag $GITHUB_REF_NAME does not match APK version v${version_name}."
             exit 1
           fi
-          echo "Verified PassGen v${version_name} / com.mrcheeku.passgen"
+
+          cert_sha256="$( "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs dist/PassGen.apk | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n '1p' )"
+          if [[ -z "$cert_sha256" ]]; then
+            echo "::error::Unable to read the APK signing certificate fingerprint."
+            exit 1
+          fi
+          expected_cert_sha256="$(printf "%s" "$EXPECTED_SIGNING_CERT_SHA256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          actual_cert_sha256="$(printf "%s" "$cert_sha256" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && -z "$expected_cert_sha256" ]]; then
+            echo "::error::Set EXPECTED_SIGNING_CERT_SHA256 to the certificate fingerprint of the currently distributed PassGen APK before publishing a release."
+            exit 1
+          fi
+          if [[ -n "$expected_cert_sha256" && "$actual_cert_sha256" != "$expected_cert_sha256" ]]; then
+            echo "::error::The APK was signed with a different certificate than EXPECTED_SIGNING_CERT_SHA256. Refusing to publish an incompatible update."
+            exit 1
+          fi
 
           apk_size_bytes="$(stat -c '%s' dist/PassGen.apk)"
           apk_sha256="$(sha256sum dist/PassGen.apk | cut -d ' ' -f1)"
           printf "%s  PassGen.apk\\n" "$apk_sha256" > dist/SHA256SUMS.txt
           (cd dist && sha256sum --check SHA256SUMS.txt)
+
           {
             echo "### Verified PassGen release APK"
             echo
-            echo "- Version: v$version_name"
+            echo "- Version: v$version_name (versionCode $version_code)"
             echo "- Application ID: com.mrcheeku.passgen"
             echo "- APK size: $apk_size_bytes bytes"
-            echo "- SHA-256: $apk_sha256"
+            echo "- APK SHA-256: $apk_sha256"
+            echo "- Signing certificate SHA-256: $cert_sha256"
+            if [[ -n "$expected_cert_sha256" ]]; then echo "- Expected signing certificate: matched"; fi
             echo
+            echo "Compare the signing certificate fingerprint with the certificate used for the currently installed public app before publishing an update."
             echo "The checksum file is attached to the release alongside the APK."
           } >> "$GITHUB_STEP_SUMMARY"
 
