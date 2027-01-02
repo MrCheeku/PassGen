@@ -1,6 +1,9 @@
 package com.mrcheeku.passgen.ui
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -20,6 +23,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -102,6 +107,7 @@ fun PassGenApp(
         mutableStateOf(termsPrefs.getString("accepted_version", null) == termsVersion)
     }
     val snackbarHostState = remember { SnackbarHostState() }
+    var updatePrompt by remember { mutableStateOf<RemoteAppConfig?>(null) }
 
     // Display reactive snackbar for copy, save, etc.
     LaunchedEffect(state.statusMessage) {
@@ -116,15 +122,18 @@ fun PassGenApp(
     LaunchedEffect(Unit) {
         val remoteConfig = withContext(Dispatchers.IO) { RemoteAppConfig.load(context) }
         if (remoteConfig != null) {
+            val updateAvailable = isVersionLower(BuildConfig.VERSION_NAME, remoteConfig.latestVersion)
+            val updateRequired = isVersionLower(BuildConfig.VERSION_NAME, remoteConfig.minimumSupportedVersion)
             when {
-                remoteConfig.maintenanceMode -> snackbarHostState.showSnackbar("PassGen is temporarily under maintenance.")
+                remoteConfig.maintenanceMode ->
+                    snackbarHostState.showSnackbar("PassGen is temporarily under maintenance.")
+                updateAvailable || updateRequired ->
+                    updatePrompt = remoteConfig
                 !remoteConfig.announcementMessage.isNullOrBlank() -> {
                     val announcement = listOfNotNull(remoteConfig.announcementTitle, remoteConfig.announcementMessage)
                         .joinToString(": ")
                     snackbarHostState.showSnackbar(announcement)
                 }
-                remoteConfig.latestVersion != BuildConfig.VERSION_NAME ->
-                    snackbarHostState.showSnackbar("PassGen update available: v${remoteConfig.latestVersion}")
             }
         }
     }
@@ -283,5 +292,75 @@ fun PassGenApp(
                 }
             }
         }
+        val pendingUpdate = updatePrompt
+        if (pendingUpdate != null && !isSplashActive && hasAcceptedTerms) {
+            val updateRequired = isVersionLower(BuildConfig.VERSION_NAME, pendingUpdate.minimumSupportedVersion)
+            val updateUrl = pendingUpdate.updateUrl
+                ?.trim()
+                ?.let { candidate -> Uri.parse(candidate) }
+                ?.takeIf {
+                    it.scheme.equals("https", ignoreCase = true) &&
+                        it.host.equals("github.com", ignoreCase = true) &&
+                        it.path.orEmpty().startsWith("/MrCheeku/PassGen/releases")
+                }
+                ?.toString()
+
+            AlertDialog(
+                onDismissRequest = { if (!updateRequired) updatePrompt = null },
+                title = {
+                    Text(if (updateRequired) "Update required" else "Update available")
+                },
+                text = {
+                    Text(
+                        if (updateRequired) {
+                            "PassGen v${pendingUpdate.minimumSupportedVersion} or later is required. Update PassGen to continue using the app."
+                        } else {
+                            "PassGen v${pendingUpdate.latestVersion} is available. Update now to get the latest improvements."
+                        } + if (updateUrl == null) "\\nThe download link is not available right now." else ""
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        enabled = updateUrl != null,
+                        onClick = {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl)))
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Unable to open the update link.", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    ) {
+                        Text("Download update")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            if (updateRequired) {
+                                (context as? Activity)?.finish()
+                            } else {
+                                updatePrompt = null
+                            }
+                        }
+                    ) {
+                        Text(if (updateRequired) "Exit app" else "Later")
+                    }
+                }
+            )
+        }
     }
+}
+
+internal fun isVersionLower(currentVersion: String, targetVersion: String): Boolean {
+    val current = currentVersion.trim().removePrefix("v").split(".")
+        .map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+    val target = targetVersion.trim().removePrefix("v").split(".")
+        .map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
+
+    for (index in 0 until maxOf(current.size, target.size)) {
+        val currentPart = current.getOrElse(index) { 0 }
+        val targetPart = target.getOrElse(index) { 0 }
+        if (currentPart != targetPart) return currentPart < targetPart
+    }
+    return false
 }

@@ -72,7 +72,7 @@ fun TermsOfServiceScreen(
                 Text("Exit App")
             }
             Text(
-                "You can review these terms again from PassGen settings. Materially updated terms may require renewed acceptance.",
+                "If these terms materially change, a future app version may ask you to review and accept the updated terms.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
