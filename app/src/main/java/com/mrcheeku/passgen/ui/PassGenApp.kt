@@ -297,7 +297,13 @@ fun PassGenApp(
             val updateRequired = isVersionLower(BuildConfig.VERSION_NAME, pendingUpdate.minimumSupportedVersion)
             val updateUrl = pendingUpdate.updateUrl
                 ?.trim()
-                ?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                ?.let { candidate -> Uri.parse(candidate) }
+                ?.takeIf {
+                    it.scheme.equals("https", ignoreCase = true) &&
+                        it.host.equals("github.com", ignoreCase = true) &&
+                        it.path.orEmpty().startsWith("/MrCheeku/PassGen/releases")
+                }
+                ?.toString()
 
             AlertDialog(
                 onDismissRequest = { if (!updateRequired) updatePrompt = null },
@@ -345,7 +351,7 @@ fun PassGenApp(
     }
 }
 
-private fun isVersionLower(currentVersion: String, targetVersion: String): Boolean {
+internal fun isVersionLower(currentVersion: String, targetVersion: String): Boolean {
     val current = currentVersion.trim().removePrefix("v").split(".")
         .map { part -> part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0 }
     val target = targetVersion.trim().removePrefix("v").split(".")
