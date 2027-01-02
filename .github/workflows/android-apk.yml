@@ -105,7 +105,7 @@ jobs:
             exit 1
           fi
 
-          cert_sha256="$( "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs dist/PassGen.apk | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 )"
+          cert_sha256="$( "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs dist/PassGen.apk | sed -n 's/.*certificate SHA-256 digest: //p' | sed -n '1p' )"
           if [[ -z "$cert_sha256" ]]; then
             echo "::error::Unable to read the APK signing certificate fingerprint."
             exit 1
