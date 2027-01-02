@@ -78,6 +78,7 @@ jobs:
           KEYSTORE_PATH: ${{ runner.temp }}/passgen-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          EXPECTED_SIGNING_CERT_SHA256: ${{ secrets.EXPECTED_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           gradle :app:assembleRelease --no-daemon
